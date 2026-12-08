@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="260" viewBox="0 0 540 260" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Top Edge Aurora Glow - User Speaking (用户说话 / 聆听, Static Figma Vector)</title>
+  <desc id="desc">Internal top-edge aurora glow strictly clipped inside a dark HMI card for User Speaking state.</desc>
+
+  <defs>
+    <!-- Strict inner clip: glow stays 100% inside the card, projecting downward from the top edge -->
+    <clipPath id="card-clip-user-speaking">
+      <rect x="50" y="42" width="440" height="176" rx="24" ry="24"/>
+    </clipPath>
+
+    <!-- Top edge horizontal spectral gradient (identical to Task 2 color bar) -->
+    <linearGradient id="edge-grad-user-speaking" x1="76" y1="42" x2="464" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-opacity="0.00" stop-color="#64D2FF"/>
+      <stop offset="25%" stop-opacity="0.90" stop-color="#64D2FF"/>
+      <stop offset="55%" stop-color="#0A84FF"/>
+      <stop offset="82%" stop-opacity="0.90" stop-color="#5E5CE6"/>
+      <stop offset="100%" stop-opacity="0.00" stop-color="#5E5CE6"/>
+    </linearGradient>
+
+    <!-- Specular bright white-tinted highlight along center of top edge -->
+    <linearGradient id="specular-grad-user-speaking" x1="148" y1="42" x2="392" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C2EDFF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#C2EDFF" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="65%" stop-color="#C2EDFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#C2EDFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Soft vertical wash fade so aurora dissolves smoothly into dark card interior -->
+    <linearGradient id="inner-depth-fade-user-speaking" x1="0" y1="42" x2="0" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="52%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="88%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="depth-mask-user-speaking" maskUnits="userSpaceOnUse" x="50" y="42" width="440" height="176">
+      <rect x="50" y="42" width="440" height="176" fill="url(#inner-depth-fade-user-speaking)"/>
+    </mask>
+
+    <!-- Optical blur filters -->
+    <filter id="blur-columns-user-speaking" x="0" y="0" width="540" height="260" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="19"/>
+    </filter>
+    <filter id="blur-edge-bloom-user-speaking" x="0" y="0" width="540" height="260" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="blur-line-halo-user-speaking" x="0" y="0" width="540" height="260" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.6"/>
+    </filter>
+  </defs>
+
+  <!-- Stage background (toggle off in Figma when placing on HMI canvas) -->
+  <rect id="stage-bg" width="540" height="260" fill="#121214"/>
+
+  <!-- Card base fill -->
+  <rect id="card-surface" x="50" y="42" width="440" height="176" rx="24" ry="24" fill="#1A1A1D"/>
+
+  <!-- Strictly clipped INTERNAL top-edge aurora glow -->
+  <g id="internal-top-aurora" clip-path="url(#card-clip-user-speaking)">
+    <!-- 1. Vertical aurora curtains projecting downward from top edge -->
+    <g id="aurora-columns" mask="url(#depth-mask-user-speaking)" filter="url(#blur-columns-user-speaking)">
+      <ellipse id="plume-1" cx="134" cy="52" rx="22" ry="88" fill="#64D2FF" opacity="0.54"/>
+      <ellipse id="plume-2" cx="198" cy="48" rx="24" ry="110" fill="#38BDF8" opacity="0.66"/>
+      <ellipse id="plume-3" cx="270" cy="46" rx="28" ry="118" fill="#0A84FF" opacity="0.72"/>
+      <ellipse id="plume-4" cx="342" cy="48" rx="24" ry="106" fill="#3B82F6" opacity="0.60"/>
+      <ellipse id="plume-5" cx="404" cy="52" rx="22" ry="86" fill="#5E5CE6" opacity="0.48"/>
+    </g>
+
+    <!-- 2. Tight top-edge cushion bloom -->
+    <g id="top-edge-bloom" filter="url(#blur-edge-bloom-user-speaking)">
+      <ellipse id="edge-bloom-1" cx="270" cy="42" rx="168" ry="22" fill="#0A84FF" opacity="0.62"/>
+      <ellipse id="edge-bloom-2" cx="196" cy="42" rx="92" ry="16" fill="#64D2FF" opacity="0.56"/>
+      <ellipse id="edge-bloom-3" cx="348" cy="42" rx="86" ry="16" fill="#5E5CE6" opacity="0.48"/>
+    </g>
+
+    <!-- 3. Soft tight glow halo right behind top hairline -->
+    <line id="top-line-halo" x1="76" y1="43.2" x2="464" y2="43.2" stroke="url(#edge-grad-user-speaking)" stroke-width="4.2" stroke-linecap="round" filter="url(#blur-line-halo-user-speaking)" opacity="0.9"/>
+
+    <!-- 4. Crisp 1.6px spectral luminous top edge line -->
+    <line id="top-line-core" x1="76" y1="42.9" x2="464" y2="42.9" stroke="url(#edge-grad-user-speaking)" stroke-width="1.8" stroke-linecap="round"></line>
+
+    <!-- 5. Specular hot white-tinted center highlight -->
+    <line id="top-line-specular" x1="148" y1="42.85" x2="392" y2="42.85" stroke="url(#specular-grad-user-speaking)" stroke-width="1.5" stroke-linecap="round"></line>
+  </g>
+
+  <!-- Placeholder skeleton content inside card (soft translucent bars letting aurora subtly tint behind) -->
+  <g id="card-placeholder-content">
+    <rect x="86" y="102" width="160" height="15" rx="7.5" fill="#FFFFFF" fill-opacity="0.11"/>
+    <rect x="86" y="134" width="318" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.08"/>
+    <rect x="86" y="162" width="242" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.07"/>
+  </g>
+
+  <!-- Subtle dark-glass card border frame on top -->
+  <rect id="card-border-stroke" x="50" y="42" width="440" height="176" rx="24" ry="24" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+</svg>

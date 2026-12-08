@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="560" viewBox="0 0 1040 560" fill="none">
+  <title>HMI Voice Glow Gradient Color Bars Spec (3 States)</title>
+  <defs>
+    <linearGradient id="spec-bar-thinking" x1="56" y1="0" x2="876" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-opacity="0.00" stop-color="#7B64FF"/>
+      <stop offset="22%" stop-opacity="0.90" stop-color="#649DFF"/>
+      <stop offset="50%" stop-color="#8B5CF6"/>
+      <stop offset="78%" stop-opacity="0.90" stop-color="#6E56CF"/>
+      <stop offset="100%" stop-opacity="0.00" stop-color="#5E5CE6"/>
+    </linearGradient>
+    <linearGradient id="spec-bar-ai-speaking" x1="56" y1="0" x2="876" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-opacity="0.00" stop-color="#5CE1E6"/>
+      <stop offset="22%" stop-opacity="0.92" stop-color="#64D2FF"/>
+      <stop offset="48%" stop-color="#F472B6"/>
+      <stop offset="74%" stop-opacity="0.92" stop-color="#A855F7"/>
+      <stop offset="100%" stop-opacity="0.00" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="spec-bar-user-speaking" x1="56" y1="0" x2="876" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-opacity="0.00" stop-color="#64D2FF"/>
+      <stop offset="25%" stop-opacity="0.90" stop-color="#64D2FF"/>
+      <stop offset="55%" stop-color="#0A84FF"/>
+      <stop offset="82%" stop-opacity="0.90" stop-color="#5E5CE6"/>
+      <stop offset="100%" stop-opacity="0.00" stop-color="#5E5CE6"/>
+    </linearGradient>
+  </defs>
+
+  <rect id="bg" width="1040" height="560" fill="#08080A"/>
+  <text x="56" y="54" fill="#F4F4F6" font-size="20" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Inter,sans-serif">辉光色彩规范 · 长线条渐变色标（三态）</text>
+  <text x="876" y="54" text-anchor="end" fill="#71717A" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">RGBA Linear Gradient Stops</text>
+
+  <!-- Row 01: Thinking -->
+  <g id="color-bar-01-thinking">
+    <text x="56" y="110" fill="#E4E4E7" font-size="15" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Inter,sans-serif">01  Thinking · AI 思考态</text>
+    <text x="876" y="110" text-anchor="end" fill="#71717A" font-size="12.5" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Inter,sans-serif">聚能扫描 · 深邃电光蓝紫</text>
+    <rect id="bar-strip-thinking" x="56" y="126" width="820" height="16" fill="url(#spec-bar-thinking)"/>
+    <g id="ticks-thinking">
+      <line x1="56.0" y1="154" x2="56.0" y2="163" stroke="#686870" stroke-width="1"/>
+      <text x="56.0" y="186" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">0% #7B64FF 0%</text>
+      <line x1="236.4" y1="154" x2="236.4" y2="163" stroke="#686870" stroke-width="1"/>
+      <text x="222.4" y="186" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">22% #649DFF 90%</text>
+      <line x1="466.0" y1="154" x2="466.0" y2="163" stroke="#686870" stroke-width="1"/>
+      <text x="466.0" y="186" text-anchor="middle" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">50% #8B5CF6</text>
+      <line x1="695.6" y1="154" x2="695.6" y2="163" stroke="#686870" stroke-width="1"/>
+      <text x="685.6" y="186" text-anchor="middle" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">78% #6E56CF 90%</text>
+      <line x1="876.0" y1="154" x2="876.0" y2="163" stroke="#686870" stroke-width="1"/>
+      <text x="852.0" y="186" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">100% #5E5CE6 0%</text>
+    </g>
+  </g>
+  <!-- Row 02: AI Speaking -->
+  <g id="color-bar-02-ai-speaking">
+    <text x="56" y="260" fill="#E4E4E7" font-size="15" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Inter,sans-serif">02  AI Speaking · 车机 AI 播报</text>
+    <text x="876" y="260" text-anchor="end" fill="#71717A" font-size="12.5" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Inter,sans-serif">多光谱极光律动 · 冰青粉金紫</text>
+    <rect id="bar-strip-ai-speaking" x="56" y="276" width="820" height="16" fill="url(#spec-bar-ai-speaking)"/>
+    <g id="ticks-ai-speaking">
+      <line x1="56.0" y1="304" x2="56.0" y2="313" stroke="#686870" stroke-width="1"/>
+      <text x="56.0" y="336" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">0% #5CE1E6 0%</text>
+      <line x1="236.4" y1="304" x2="236.4" y2="313" stroke="#686870" stroke-width="1"/>
+      <text x="222.4" y="336" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">22% #64D2FF 92%</text>
+      <line x1="449.6" y1="304" x2="449.6" y2="313" stroke="#686870" stroke-width="1"/>
+      <text x="449.6" y="336" text-anchor="middle" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">48% #F472B6</text>
+      <line x1="662.8" y1="304" x2="662.8" y2="313" stroke="#686870" stroke-width="1"/>
+      <text x="652.8" y="336" text-anchor="middle" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">74% #A855F7 92%</text>
+      <line x1="876.0" y1="304" x2="876.0" y2="313" stroke="#686870" stroke-width="1"/>
+      <text x="852.0" y="336" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">100% #7C3AED 0%</text>
+    </g>
+  </g>
+  <!-- Row 03: User Speaking -->
+  <g id="color-bar-03-user-speaking">
+    <text x="56" y="410" fill="#E4E4E7" font-size="15" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Inter,sans-serif">03  User Speaking · 用户说话 / 聆听</text>
+    <text x="876" y="410" text-anchor="end" fill="#71717A" font-size="12.5" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Inter,sans-serif">清澈开放收音 · 冰青天蓝靛蓝</text>
+    <rect id="bar-strip-user-speaking" x="56" y="426" width="820" height="16" fill="url(#spec-bar-user-speaking)"/>
+    <g id="ticks-user-speaking">
+      <line x1="56.0" y1="454" x2="56.0" y2="463" stroke="#686870" stroke-width="1"/>
+      <text x="56.0" y="486" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">0% #64D2FF 0%</text>
+      <line x1="261.0" y1="454" x2="261.0" y2="463" stroke="#686870" stroke-width="1"/>
+      <text x="247.0" y="486" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">25% #64D2FF 90%</text>
+      <line x1="507.0" y1="454" x2="507.0" y2="463" stroke="#686870" stroke-width="1"/>
+      <text x="507.0" y="486" text-anchor="middle" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">55% #0A84FF</text>
+      <line x1="728.4" y1="454" x2="728.4" y2="463" stroke="#686870" stroke-width="1"/>
+      <text x="718.4" y="486" text-anchor="middle" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">82% #5E5CE6 90%</text>
+      <line x1="876.0" y1="454" x2="876.0" y2="463" stroke="#686870" stroke-width="1"/>
+      <text x="852.0" y="486" text-anchor="start" fill="#A1A1AA" font-size="13.5" font-family="-apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif" letter-spacing="0.01em">100% #5E5CE6 0%</text>
+    </g>
+  </g>
+</svg>

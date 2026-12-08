@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HMI 顶部内投极光辉光 · 三态交互预览与长条色标</title>
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --panel: #131317;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f4f4f6;
+      --muted: #8e8e98;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .header {
+      width: 100%;
+      max-width: 1060px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .title h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+    .title p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: #141418;
+      padding: 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: #a1a1aa;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+    .tab:hover { color: #ffffff; }
+    .tab.active {
+      background: #27272f;
+      color: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .stage-card {
+      width: 100%;
+      max-width: 1060px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 36px 28px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+    .svg-preview-wrap {
+      width: 100%;
+      max-width: 540px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .svg-preview-wrap object,
+    .svg-preview-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .bar-section {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .bar-head span:last-child { color: var(--muted); font-size: 12px; }
+    .spec-strip {
+      width: 100%;
+      height: 16px;
+      border-radius: 2px;
+    }
+    .stops-row {
+      position: relative;
+      height: 44px;
+      margin-top: 2px;
+    }
+    .stop-item {
+      position: absolute;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateX(-50%);
+      gap: 6px;
+    }
+    .stop-item.start { transform: none; align-items: flex-start; }
+    .stop-item.end { transform: translateX(-100%); align-items: flex-end; }
+    .tick { width: 1px; height: 8px; background: #686870; }
+    .stop-label {
+      font-size: 12.5px;
+      color: #a1a1aa;
+      white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .downloads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    .btn {
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1c1c22;
+      color: #f4f4f6;
+      font-size: 12.5px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+    .btn:hover { border-color: rgba(255, 255, 255, 0.3); background: #26262f; }
+    .btn.primary {
+      border-color: rgba(100, 210, 255, 0.4);
+      background: linear-gradient(135deg, rgba(123, 100, 255, 0.25), rgba(100, 210, 255, 0.22));
+    }
+    .all-grid {
+      width: 100%;
+      max-width: 1060px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .all-grid { grid-template-columns: 1fr; }
+    }
+    .mini-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 160ms ease;
+    }
+    .mini-card:hover, .mini-card.active { border-color: rgba(255, 255, 255, 0.28); }
+    .mini-card h3 { font-size: 14px; font-weight: 600; }
+    .mini-card p { font-size: 12px; color: var(--muted); }
+    .mini-card object { width: 100%; border-radius: 12px; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="title">
+      <h1>HMI 语音交互 · 顶部内投极光辉光三态</h1>
+      <p>光幕严格裁切于卡片内部 · 从顶边向下柔和漫射 · 对齐下方长线条渐变色标</p>
+    </div>
+    <div class="tabs" id="stateTabs">
+      <button class="tab" data-key="01-thinking">01 Thinking 思考态</button>
+      <button class="tab active" data-key="02-ai-speaking">02 AI Speaking 播报态</button>
+      <button class="tab" data-key="03-user-speaking">03 User Speaking 用户说话</button>
+    </div>
+  </header>
+
+  <section class="stage-card">
+    <div class="svg-preview-wrap" id="heroPreview"></div>
+
+    <div class="bar-section">
+      <div class="bar-head">
+        <strong id="barTitle"></strong>
+        <span id="barSub"></span>
+      </div>
+      <div id="specStrip" class="spec-strip"></div>
+      <div id="stopsRow" class="stops-row"></div>
+    </div>
+
+    <div class="downloads" id="downloadRow"></div>
+  </section>
+
+  <section class="all-grid" id="allGrid"></section>
+
+  <script>
+    const DATA = {
+      "01-thinking": {
+        title: "01 Thinking · AI 思考态",
+        sub: "聚能扫描 · 深邃电光蓝紫",
+        stops: [
+          { p: 0, hex: "#7B64FF", op: 0 },
+          { p: 22, hex: "#649DFF", op: 90 },
+          { p: 50, hex: "#8B5CF6", op: 100 },
+          { p: 78, hex: "#6E56CF", op: 90 },
+          { p: 100, hex: "#5E5CE6", op: 0 },
+        ],
+      },
+      "02-ai-speaking": {
+        title: "02 AI Speaking · 车机 AI 播报",
+        sub: "多光谱极光律动 · 冰青粉金紫",
+        stops: [
+          { p: 0, hex: "#5CE1E6", op: 0 },
+          { p: 22, hex: "#64D2FF", op: 92 },
+          { p: 48, hex: "#F472B6", op: 100 },
+          { p: 74, hex: "#A855F7", op: 92 },
+          { p: 100, hex: "#7C3AED", op: 0 },
+        ],
+      },
+      "03-user-speaking": {
+        title: "03 User Speaking · 用户说话 / 聆听",
+        sub: "清澈开放收音 · 冰青天蓝靛蓝",
+        stops: [
+          { p: 0, hex: "#64D2FF", op: 0 },
+          { p: 25, hex: "#64D2FF", op: 90 },
+          { p: 55, hex: "#0A84FF", op: 100 },
+          { p: 82, hex: "#5E5CE6", op: 90 },
+          { p: 100, hex: "#5E5CE6", op: 0 },
+        ],
+      },
+    };
+
+    function hexToRgba(hex, op) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      return `rgba(${r},${g},${b},${(op / 100).toFixed(2)})`;
+    }
+
+    let current = "02-ai-speaking";
+
+    function renderHero() {
+      const d = DATA[current];
+      document.querySelectorAll("#stateTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.key === current));
+      document.querySelectorAll("#allGrid .mini-card").forEach(c => c.classList.toggle("active", c.dataset.key === current));
+
+      document.getElementById("heroPreview").innerHTML =
+        `<object type="image/svg+xml" data="top-glow-${current}.svg" aria-label="${d.title}"></object>`;
+
+      document.getElementById("barTitle").textContent = d.title;
+      document.getElementById("barSub").textContent = d.sub;
+
+      const grad = `linear-gradient(90deg, ${d.stops.map(s => `${hexToRgba(s.hex, s.op)} ${s.p}%`).join(", ")})`;
+      document.getElementById("specStrip").style.background = grad;
+
+      document.getElementById("stopsRow").innerHTML = d.stops.map(s => {
+        const cls = s.p === 0 ? "start" : s.p === 100 ? "end" : "";
+        const opStr = s.op < 100 ? ` ${s.op}%` : "";
+        return `<div class="stop-item ${cls}" style="left:${s.p}%">
+          <span class="tick"></span>
+          <span class="stop-label">${s.p}% ${s.hex}${opStr}</span>
+        </div>`;
+      }).join("");
+
+      document.getElementById("downloadRow").innerHTML = `
+        <a class="btn primary" href="top-glow-${current}.svg" download>下载动态辉光 SVG</a>
+        <a class="btn" href="top-glow-${current}-static.svg" download>下载 Figma 静态 SVG</a>
+        <a class="btn" href="bar-${current}.svg" download>下载单条渐变色条 SVG</a>
+        <a class="btn" href="glow-color-bars-spec.svg" download>下载三态色标规范总图 SVG</a>
+      `;
+    }
+
+    document.getElementById("allGrid").innerHTML = Object.entries(DATA).map(([k, d]) => `
+      <div class="mini-card ${k === current ? "active" : ""}" data-key="${k}">
+        <h3>${d.title}</h3>
+        <p>${d.sub}</p>
+        <object type="image/svg+xml" data="top-glow-${k}.svg"></object>
+      </div>
+    `).join("");
+
+    document.querySelectorAll("#stateTabs .tab").forEach(b => {
+      b.addEventListener("click", () => { current = b.dataset.key; renderHero(); });
+    });
+    document.querySelectorAll("#allGrid .mini-card").forEach(c => {
+      c.addEventListener("click", () => { current = c.dataset.key; renderHero(); });
+    });
+
+    renderHero();
+  </script>
+</body>
+</html>

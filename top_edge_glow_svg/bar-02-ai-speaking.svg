@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="24" viewBox="0 0 820 24" fill="none">
+  <title>Glow Color Bar - AI Speaking (车机 AI 播报)</title>
+  <defs>
+    <linearGradient id="bar-grad-ai-speaking" x1="0" y1="0" x2="820" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-opacity="0.00" stop-color="#5CE1E6"/>
+      <stop offset="22%" stop-opacity="0.92" stop-color="#64D2FF"/>
+      <stop offset="48%" stop-color="#F472B6"/>
+      <stop offset="74%" stop-opacity="0.92" stop-color="#A855F7"/>
+      <stop offset="100%" stop-opacity="0.00" stop-color="#7C3AED"/>
+    </linearGradient>
+    <filter id="bar-soft-ai-speaking" x="-4%" y="-120%" width="108%" height="340%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <!-- Optional subtle glow layer (toggle off in Figma if you only need the crisp bar) -->
+  <rect id="bar-glow" x="0" y="6" width="820" height="12" fill="url(#bar-grad-ai-speaking)" filter="url(#bar-soft-ai-speaking)" opacity="0.45"/>
+  <!-- Crisp gradient long bar -->
+  <rect id="bar-core" x="0" y="6" width="820" height="12" fill="url(#bar-grad-ai-speaking)"/>
+</svg>

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="260" viewBox="0 0 540 260" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Top Edge Aurora Glow - Thinking (AI 思考态, Animated)</title>
+  <desc id="desc">Internal top-edge aurora glow strictly clipped inside a dark HMI card for Thinking state.</desc>
+
+  <defs>
+    <!-- Strict inner clip: glow stays 100% inside the card, projecting downward from the top edge -->
+    <clipPath id="card-clip-thinking">
+      <rect x="50" y="42" width="440" height="176" rx="24" ry="24"/>
+    </clipPath>
+
+    <!-- Top edge horizontal spectral gradient (identical to Task 2 color bar) -->
+    <linearGradient id="edge-grad-thinking" x1="76" y1="42" x2="464" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-opacity="0.00" stop-color="#7B64FF"/>
+      <stop offset="22%" stop-opacity="0.90" stop-color="#649DFF"/>
+      <stop offset="50%" stop-color="#8B5CF6"/>
+      <stop offset="78%" stop-opacity="0.90" stop-color="#6E56CF"/>
+      <stop offset="100%" stop-opacity="0.00" stop-color="#5E5CE6"/>
+    </linearGradient>
+
+    <!-- Specular bright white-tinted highlight along center of top edge -->
+    <linearGradient id="specular-grad-thinking" x1="165" y1="42" x2="375" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DDD6FE" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#DDD6FE" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="65%" stop-color="#DDD6FE" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#DDD6FE" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Soft vertical wash fade so aurora dissolves smoothly into dark card interior -->
+    <linearGradient id="inner-depth-fade-thinking" x1="0" y1="42" x2="0" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="52%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="88%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="depth-mask-thinking" maskUnits="userSpaceOnUse" x="50" y="42" width="440" height="176">
+      <rect x="50" y="42" width="440" height="176" fill="url(#inner-depth-fade-thinking)"/>
+    </mask>
+
+    <!-- Optical blur filters -->
+    <filter id="blur-columns-thinking" x="0" y="0" width="540" height="260" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="19"/>
+    </filter>
+    <filter id="blur-edge-bloom-thinking" x="0" y="0" width="540" height="260" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="blur-line-halo-thinking" x="0" y="0" width="540" height="260" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.6"/>
+    </filter>
+  </defs>
+
+  <!-- Stage background (toggle off in Figma when placing on HMI canvas) -->
+  <rect id="stage-bg" width="540" height="260" fill="#121214"/>
+
+  <!-- Card base fill -->
+  <rect id="card-surface" x="50" y="42" width="440" height="176" rx="24" ry="24" fill="#1A1A1D"/>
+
+  <!-- Strictly clipped INTERNAL top-edge aurora glow -->
+  <g id="internal-top-aurora" clip-path="url(#card-clip-thinking)">
+    <!-- 1. Vertical aurora curtains projecting downward from top edge -->
+    <g id="aurora-columns" mask="url(#depth-mask-thinking)" filter="url(#blur-columns-thinking)">
+      <ellipse id="plume-1" cx="166" cy="52" rx="22" ry="86" fill="#5E5CE6" opacity="0.44">
+        <animate attributeName="cx" values="136;196;136" dur="4.4s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="72;100;72" dur="4.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.27;0.52;0.27" dur="4.4s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse id="plume-2" cx="216" cy="48" rx="20" ry="108" fill="#649DFF" opacity="0.58">
+        <animate attributeName="cx" values="182;250;182" dur="4.0s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="90;126;90" dur="4.0s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.36;0.68;0.36" dur="4.0s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse id="plume-3" cx="270" cy="46" rx="25" ry="118" fill="#8B5CF6" opacity="0.74">
+        <animate attributeName="cx" values="244;296;244" dur="4.2s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="102;134;102" dur="4.2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.46;0.87;0.46" dur="4.2s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse id="plume-4" cx="324" cy="48" rx="21" ry="104" fill="#7B64FF" opacity="0.56">
+        <animate attributeName="cx" values="352;296;352" dur="4.6s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="88;120;88" dur="4.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.35;0.66;0.35" dur="4.6s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse id="plume-5" cx="374" cy="54" rx="22" ry="82" fill="#5E5CE6" opacity="0.40">
+        <animate attributeName="cx" values="398;350;398" dur="4.8s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="70;94;70" dur="4.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.25;0.47;0.25" dur="4.8s" repeatCount="indefinite"/>
+      </ellipse>
+    </g>
+
+    <!-- 2. Tight top-edge cushion bloom -->
+    <g id="top-edge-bloom" filter="url(#blur-edge-bloom-thinking)">
+      <ellipse id="edge-bloom-1" cx="270" cy="42" rx="138" ry="22" fill="#8B5CF6" opacity="0.62">
+        <animate attributeName="opacity" values="0.45;0.71;0.45" dur="3.6s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse id="edge-bloom-2" cx="242" cy="42" rx="72" ry="16" fill="#649DFF" opacity="0.48">
+        <animate attributeName="opacity" values="0.35;0.55;0.35" dur="3.6s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse id="edge-bloom-3" cx="296" cy="42" rx="68" ry="15" fill="#A78BFA" opacity="0.50">
+        <animate attributeName="opacity" values="0.36;0.57;0.36" dur="3.6s" repeatCount="indefinite"/>
+      </ellipse>
+    </g>
+
+    <!-- 3. Soft tight glow halo right behind top hairline -->
+    <line id="top-line-halo" x1="76" y1="43.2" x2="464" y2="43.2" stroke="url(#edge-grad-thinking)" stroke-width="4.2" stroke-linecap="round" filter="url(#blur-line-halo-thinking)" opacity="0.9"/>
+
+    <!-- 4. Crisp 1.6px spectral luminous top edge line -->
+    <line id="top-line-core" x1="76" y1="42.9" x2="464" y2="42.9" stroke="url(#edge-grad-thinking)" stroke-width="1.8" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.78;1;0.78" dur="3.8s" repeatCount="indefinite"/>
+    </line>
+
+    <!-- 5. Specular hot white-tinted center highlight -->
+    <line id="top-line-specular" x1="165" y1="42.85" x2="375" y2="42.85" stroke="url(#specular-grad-thinking)" stroke-width="1.5" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.78;1;0.78" dur="3.8s" repeatCount="indefinite"/>
+    </line>
+  </g>
+
+  <!-- Placeholder skeleton content inside card (soft translucent bars letting aurora subtly tint behind) -->
+  <g id="card-placeholder-content">
+    <rect x="86" y="102" width="160" height="15" rx="7.5" fill="#FFFFFF" fill-opacity="0.11"/>
+    <rect x="86" y="134" width="318" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.08"/>
+    <rect x="86" y="162" width="242" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.07"/>
+  </g>
+
+  <!-- Subtle dark-glass card border frame on top -->
+  <rect id="card-border-stroke" x="50" y="42" width="440" height="176" rx="24" ry="24" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+</svg>

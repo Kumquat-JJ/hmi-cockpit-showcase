@@ -1,0 +1,103 @@
+# Plan A: Lean GitHub Pages Showcase Allowlist
+# Local workspace source files (.blend, .zip, .docx, drafts) remain safely on disk
+# and are excluded from Git / GitHub Pages uploads.
+
+# Ignore everything by default
+/*
+
+# Core site entry & deployment config
+!.gitignore
+!.nojekyll
+!.github/
+!.github/workflows/
+!.github/workflows/deploy-pages.yml
+!index.html
+!fluid_orbs.html
+
+# Tab 01: Full Cockpit Interactive Prototype + 4K Mockups
+!cockpit_ai_prototype/
+cockpit_ai_prototype/*
+!cockpit_ai_prototype/hmi_ai_prototype_v4_voice.html
+!cockpit_ai_prototype/hmi_ai_prototype_v3.html
+!cockpit_ai_prototype/assets/
+!cockpit_ai_prototype/assets/**
+
+!cockpit_showcase_mockups/
+cockpit_showcase_mockups/*
+!cockpit_showcase_mockups/01_云端思考与能力调度.png
+!cockpit_showcase_mockups/02_首轮推荐_轻量原子卡.png
+!cockpit_showcase_mockups/03_多轮收敛_复杂大卡生长.png
+!cockpit_showcase_mockups/04_行中AI代拨电话预约.png
+!cockpit_showcase_mockups/05_突发拥堵_行中主动重决策.png
+
+# Tab 02: IP Evolution (2D + 3D + Final Jelly Owl & 3D Bulb)
+!owl_mascot_concepts/
+owl_mascot_concepts/*
+!owl_mascot_concepts/A-folded-page-owl.png
+!owl_mascot_concepts/B-crescent-owl.png
+!owl_mascot_concepts/C-layered-feather-owl.png
+!owl_mascot_concepts/C2-round-symmetric-owl.png
+!owl_mascot_concepts/D-earless-round-owl.png
+!owl_mascot_concepts/3d/
+owl_mascot_concepts/3d/*
+!owl_mascot_concepts/3d/owl_3d_front-v2.png
+!owl_mascot_concepts/3d/owl_3d_three_quarter-v2.png
+!owl_mascot_concepts/3d/owl_3d_side-v2.png
+!owl_mascot_concepts/3d/states/
+owl_mascot_concepts/3d/states/*
+!owl_mascot_concepts/3d/states/01-waiting.png
+!owl_mascot_concepts/3d/states/02-listening.png
+!owl_mascot_concepts/3d/states/03-thinking.png
+!owl_mascot_concepts/3d/states/04-speaking.png
+!owl_mascot_concepts/3d/states/05-question.png
+
+# Tab 02 & 03: Owl Ear Motion + 3D Baked Bulb & Studio
+!owl_ear_animation/
+owl_ear_animation/*
+!owl_ear_animation/source_owl.png
+!owl_ear_animation/owl_ear_magnifier_4s.mp4
+!owl_ear_animation/owl_sway_4s.mp4
+
+!owl_waiting_animation/
+owl_waiting_animation/*
+!owl_waiting_animation/灵感灯泡/
+owl_waiting_animation/灵感灯泡/*
+!owl_waiting_animation/灵感灯泡/index.html
+!owl_waiting_animation/灵感灯泡/浅色猫头鹰与灯泡.png
+!owl_waiting_animation/灵感灯泡/灵感灯泡特写.png
+!owl_waiting_animation/灵感灯泡/06_thinking_灯泡蓄能_深色.mp4
+!owl_waiting_animation/灵感灯泡/07_thinking_蹦跳旋转_深色.mp4
+!owl_waiting_animation/灵感灯泡/08_thinking_灯泡呼吸_深色.mp4
+!owl_waiting_animation/打光版/
+owl_waiting_animation/打光版/*
+!owl_waiting_animation/打光版/index.html
+
+# Tab 04: Dual Voice Capsules + Top Edge Aurora Glow
+!voice_dialogue_capsules/
+voice_dialogue_capsules/*
+!voice_dialogue_capsules/index.html
+
+!top_edge_glow_svg/
+top_edge_glow_svg/*
+!top_edge_glow_svg/index.html
+!top_edge_glow_svg/*.svg
+
+# Tab 05: Dedicated ThinkingOrb 9-State Particle Sphere
+!thinking_orb/
+thinking_orb/*
+!thinking_orb/index.html
+!thinking_orb/solving_orb_dark_4s.mp4
+!thinking_orb/solving_orb_gold_4s.mp4
+!thinking_orb/solving_pill_dark_4s.mp4
+!thinking_orb/solving_pill_gold_4s.mp4
+!thinking_orb/qa_9_states_sheet.png
+!thinking_orb/qa_9_states_gold.png
+
+# Tab 06: AI Thinking Waiting Card
+!ai_waiting_card/
+ai_waiting_card/*
+!ai_waiting_card/preview.html
+!ai_waiting_card/ai_waiting_card_10s.mp4
+
+# Never commit macOS junk
+**/.DS_Store

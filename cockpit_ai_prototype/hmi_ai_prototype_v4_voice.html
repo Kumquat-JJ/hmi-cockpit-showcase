@@ -1,0 +1,4245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HMI 智能座舱 AI 全流程动态交互原型 v4 · 含语音播报 · 15态无缝演进</title>
+<style>
+  :root {
+    --bg-bezel: #050507;
+    --panel-bg: #17181c;
+    --panel-border: rgba(255, 255, 255, 0.085);
+    --card-bg: rgba(24, 25, 30, 0.86);
+    --purple: #824dfc;
+    --text-1: #ffffff;
+    --text-2: rgba(250, 252, 255, 0.78);
+    --text-3: rgba(250, 252, 255, 0.46);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(1200px 700px at 50% 0%, #141622 0%, #060609 65%, #030305 100%);
+    color: var(--text-1);
+    font-family: "PingFang SC", "Noto Sans SC", "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .viewport-root {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 14px 18px 16px;
+  }
+  .viewport-root.clean-mode {
+    padding: 0;
+    gap: 0;
+  }
+
+  .stage-shell {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .cockpit-scaler {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center center;
+    border-radius: 26px;
+    box-shadow:
+      0 32px 90px rgba(0, 0, 0, 0.78),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 0 80px rgba(105, 88, 255, 0.08);
+    overflow: hidden;
+    background: #000000;
+  }
+  .cockpit-scaler.instant,
+  .cockpit-scaler.instant * {
+    transition-duration: 0s !important;
+  }
+  .viewport-root.clean-mode .cockpit-scaler {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* ======================== 1920×1080 COCKPIT ======================== */
+  .cockpit {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background: #000000;
+    overflow: hidden;
+  }
+
+  /* ---- Top Status Bar (1920×80) ---- */
+  .status-bar {
+    position: absolute;
+    left: 0; top: 0;
+    width: 1920px; height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 44px;
+    z-index: 25;
+    pointer-events: none;
+  }
+  .gear-strip {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-family: "SF Pro Display", "PingFang SC", sans-serif;
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .gear-item {
+    color: rgba(255, 255, 255, 0.26);
+    transition: color 0.45s var(--ease-spring), transform 0.45s var(--ease-spring), text-shadow 0.45s ease;
+  }
+  .gear-item.active {
+    color: #ffffff;
+    transform: scale(1.08);
+    text-shadow: 0 0 16px rgba(255, 255, 255, 0.35);
+  }
+  .status-clock {
+    font-family: "SF Pro Display", -apple-system, sans-serif;
+    font-size: 25px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.92);
+  }
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    color: rgba(255, 255, 255, 0.88);
+  }
+  .status-icons svg { width: 26px; height: 26px; display: block; }
+
+  /* ---- Left SR Panel (624×874) ---- */
+  .panel-sr {
+    position: absolute;
+    left: 36px;
+    top: 88px;
+    width: 624px;
+    height: 874px;
+    border-radius: 34px;
+    border: 2.2px solid var(--panel-border);
+    background: #17181c;
+    overflow: hidden;
+    z-index: 10;
+  }
+  .sr-layer {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1.02);
+    transition: opacity 0.65s var(--ease-spring), transform 0.8s var(--ease-spring);
+    pointer-events: none;
+  }
+  .sr-layer.active {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  /* SR Layer 1: Parked P-Gear Car Studio */
+  .sr-parked {
+    background: radial-gradient(120% 90% at 50% 62%, #2b2c31 0%, #191a1e 56%, #111215 100%);
+  }
+  .sr-parked-car {
+    position: absolute;
+    left: -118px;
+    top: -195px;
+    width: 846px;
+    height: auto;
+    pointer-events: none;
+    filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.72));
+  }
+  .sr-gear-big {
+    position: absolute;
+    left: 0; right: 0; top: 68px;
+    text-align: center;
+    font-family: "SF Pro Display", sans-serif;
+    font-size: 112px;
+    font-weight: 500;
+    color: #ffffff;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  .car-pin {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(54, 56, 63, 0.86);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.22s var(--ease-spring), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+  .car-pin:hover {
+    transform: scale(1.1);
+    background: rgba(88, 92, 108, 0.92);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+  .car-pin.toggled {
+    background: rgba(130, 77, 252, 0.45);
+    border-color: #a78bfa;
+    box-shadow: 0 0 22px rgba(130, 77, 252, 0.55);
+  }
+  .car-pin-lock { left: 286px; top: 288px; }
+  .car-pin-lock::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 52px;
+    width: 1.5px; height: 96px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0));
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .car-pin-trunk { left: 112px; top: 382px; }
+  .car-pin-frunk { left: 410px; top: 512px; }
+
+  /* SR Layer 2: Parking Garage Low Speed */
+  .sr-parking-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: srCreep 7s ease-in-out infinite;
+  }
+  @keyframes srCreep {
+    0%, 100% { transform: scale(1.03) translateY(0px); }
+    50% { transform: scale(1.05) translateY(8px); }
+  }
+
+  /* SR Layer 3: Highway Driving + DriveSceneStudio Continuous Blue Navigation Ribbon */
+  .sr-highway-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .sr-nav-ribbon-svg {
+    position: absolute;
+    inset: 0;
+    width: 624px;
+    height: 874px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .sr-ribbon-pulse {
+    animation: ribbonPulse 1.65s linear infinite;
+  }
+  @keyframes ribbonPulse {
+    0% { transform: translateY(180px); opacity: 0; }
+    20% { opacity: 0.72; }
+    75% { opacity: 0.52; }
+    100% { transform: translateY(-210px); opacity: 0; }
+  }
+
+  /* Shared Speedometer Overlay for SR Driving Modes */
+  .sr-speed-hud {
+    position: absolute;
+    left: 0; right: 0; top: 68px;
+    text-align: center;
+    z-index: 8;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 0.5s var(--ease-spring), transform 0.5s var(--ease-spring);
+    pointer-events: none;
+  }
+  .sr-speed-hud.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .sr-speed-val {
+    font-family: "SF Pro Display", sans-serif;
+    font-size: 106px;
+    font-weight: 500;
+    color: #ffffff;
+    line-height: 1.02;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+  }
+  .sr-speed-unit {
+    margin-top: 4px;
+    font-family: "SF Pro Display", sans-serif;
+    font-size: 32px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.62);
+  }
+  .sr-top-scrim {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 280px;
+    background: linear-gradient(to bottom, rgba(20, 21, 26, 0.72) 0%, rgba(20, 21, 26, 0.25) 55%, rgba(20, 21, 26, 0) 100%);
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* ---- Right Map Panel (1200×874) ---- */
+  .panel-map {
+    position: absolute;
+    left: 684px;
+    top: 88px;
+    width: 1200px;
+    height: 874px;
+    border-radius: 34px;
+    border: 2.2px solid var(--panel-border);
+    background: #1b1c20;
+    overflow: hidden;
+    z-index: 12;
+  }
+
+  .map-bg-layer {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.75s var(--ease-spring);
+  }
+  .map-bg-clean {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: 1;
+  }
+  .map-bg-poi {
+    position: absolute;
+    left: -18px; top: -72px;
+    width: 1246px; height: 1011px;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.75s var(--ease-spring);
+  }
+  .map-bg-poi.visible { opacity: 1; }
+
+  /* Map Route & Markers SVG Overlay */
+  .map-svg-layer {
+    position: absolute;
+    inset: 0;
+    width: 1200px;
+    height: 874px;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .route-glow {
+    fill: none;
+    stroke: #824dfc;
+    stroke-width: 24;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    filter: blur(11px);
+    transition: opacity 0.55s ease;
+  }
+  .route-core {
+    fill: none;
+    stroke: url(#routeGrad);
+    stroke-width: 11;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  .route-flow {
+    fill: none;
+    stroke: rgba(235, 224, 255, 0.85);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 16 42;
+    opacity: 0;
+    transition: opacity 0.55s ease;
+    animation: routeDash 1.4s linear infinite;
+  }
+  @keyframes routeDash {
+    from { stroke-dashoffset: 58; }
+    to { stroke-dashoffset: 0; }
+  }
+  .route-active .route-glow { opacity: 0.65; }
+  .route-active .route-core { opacity: 1; }
+  .route-active .route-flow { opacity: 0.85; }
+
+  /* Traffic congestion red segment overlay */
+  .route-jam {
+    fill: none;
+    stroke: #ef4444;
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.85));
+    transition: opacity 0.55s ease;
+  }
+  .route-jam.visible { opacity: 0.96; }
+
+  /* Map Candidate Pins (S03-S04) */
+  .map-pin-badge {
+    position: absolute;
+    width: 40px;
+    height: 50px;
+    transform: translate(-50%, -100%) scale(0.4);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 8;
+    transition: opacity 0.5s var(--ease-spring), transform 0.6s var(--ease-spring);
+  }
+  .map-pin-badge.visible {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+
+  /* Destination Pin on Nav Route */
+  .dest-pin {
+    position: absolute;
+    left: 368px;
+    top: 292px;
+    transform: translate(-50%, -95%) scale(0.4);
+    opacity: 0;
+    z-index: 9;
+    transition: opacity 0.55s var(--ease-spring), transform 0.65s var(--ease-spring);
+    pointer-events: none;
+  }
+  .dest-pin.visible {
+    opacity: 1;
+    transform: translate(-50%, -95%) scale(1);
+  }
+  .dest-pin-pulse {
+    position: absolute;
+    left: 50%; bottom: 4px;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    transform: translate(-50%, 50%);
+    background: rgba(130, 77, 252, 0.35);
+    animation: pinPulse 2.2s ease-out infinite;
+  }
+  .dest-pin.confirmed .dest-pin-pulse {
+    background: rgba(239, 68, 108, 0.38);
+  }
+  @keyframes pinPulse {
+    0% { transform: translate(-50%, 50%) scale(0.5); opacity: 0.9; }
+    100% { transform: translate(-50%, 50%) scale(2.1); opacity: 0; }
+  }
+
+  /* Navigation Vehicle Puck */
+  .nav-puck {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52), 0 0 0 6px rgba(59, 130, 246, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    transition: left 1.05s var(--ease-spring), top 1.05s var(--ease-spring), opacity 0.45s ease;
+    pointer-events: none;
+  }
+  .nav-puck svg { width: 34px; height: 34px; transform: translateY(-2px); }
+
+  /* Right Vertical Map Controls Capsule */
+  .map-controls {
+    position: absolute;
+    right: 20px;
+    top: 24px;
+    padding: 10px;
+    border-radius: 44px;
+    background: rgba(38, 39, 43, 0.88);
+    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 15;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    transition: opacity 0.45s var(--ease-spring), transform 0.5s var(--ease-spring);
+  }
+  .map-controls.hidden {
+    opacity: 0;
+    transform: translateX(30px) scale(0.92);
+    pointer-events: none;
+  }
+  .map-ctrl-btn {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .map-ctrl-btn:hover { background: rgba(255, 255, 255, 0.09); }
+  .map-ctrl-btn:active { transform: scale(0.93); }
+  .map-ctrl-btn svg { width: 34px; height: 34px; }
+
+  /* ---- S01 Idle Map Search Panel ---- */
+  .idle-search-panel {
+    position: absolute;
+    left: 22px;
+    top: 22px;
+    width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 18;
+    transition: opacity 0.45s var(--ease-spring), transform 0.55s var(--ease-spring);
+  }
+  .idle-search-panel.hidden {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.97);
+    pointer-events: none;
+  }
+  .idle-search-box {
+    height: 76px;
+    border-radius: 20px;
+    background: rgba(38, 39, 44, 0.88);
+    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: rgba(255, 255, 255, 0.48);
+    font-size: 26px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+    cursor: pointer;
+  }
+  .idle-history-card {
+    border-radius: 24px;
+    background: rgba(34, 35, 40, 0.86);
+    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
+    padding: 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  }
+  .idle-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 14px;
+  }
+  .idle-tab {
+    height: 54px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: rgba(255, 255, 255, 0.56);
+    cursor: pointer;
+    transition: background 0.22s ease, color 0.22s ease;
+  }
+  .idle-tab.active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-weight: 500;
+  }
+  .idle-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 16px;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .idle-row:hover { background: rgba(255, 255, 255, 0.05); }
+  .idle-row-ico { width: 32px; height: 32px; color: rgba(255,255,255,0.75); flex-shrink: 0; }
+  .idle-row-meta { flex: 1; min-width: 0; }
+  .idle-row-title { font-size: 26px; font-weight: 500; color: #fff; margin-bottom: 4px; }
+  .idle-row-sub { font-size: 22px; color: rgba(255, 255, 255, 0.54); }
+  .idle-row-go { width: 34px; height: 34px; color: rgba(255,255,255,0.82); }
+
+  /* ======================== UNIFIED MORPHING AI CARD (TOP LAYER, ZERO CLIPPING!) ======================== */
+  /* Anchored directly in .cockpit (NOT inside overflow:hidden .panel-map) so the dynamic owl & 3D bulb ALWAYS float cleanly on top! */
+  .ai-card-anchor {
+    position: absolute;
+    left: 704px;
+    top: 108px;
+    z-index: 45;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .ai-card-shell {
+    position: relative;
+    width: 582px;
+    height: 80px;
+    border-radius: 40px;
+    background: rgba(22, 23, 28, 0.88);
+    border: 2px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    opacity: 0;
+    transform: scale(0.92) translateY(-10px);
+    transform-origin: top left;
+    transition:
+      width 0.65s var(--ease-spring),
+      height 0.65s var(--ease-spring),
+      border-radius 0.58s var(--ease-spring),
+      opacity 0.4s var(--ease-spring),
+      transform 0.52s var(--ease-spring),
+      border-color 0.45s ease,
+      box-shadow 0.5s ease;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .ai-card-shell.visible {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+  }
+  .ai-card-shell.state-alert {
+    border-color: rgba(168, 120, 255, 0.34);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.62), 0 0 36px rgba(130, 77, 252, 0.22);
+  }
+  .ai-card-shell.state-complex {
+    background: rgba(22, 23, 29, 0.92);
+    border-color: rgba(255, 255, 255, 0.11);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  }
+
+  /* Inner clipped surface for aurora / liquid voice wave / card content */
+  .ai-card-clip {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    z-index: 2;
+  }
+
+  /* Animated Conic Border Beam */
+  .border-beam-ring {
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    padding: 2.2px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 6;
+    transition: opacity 0.45s ease;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    overflow: hidden;
+  }
+  .border-beam-ring.active { opacity: 1; }
+  .border-beam-ring::before {
+    content: "";
+    position: absolute;
+    inset: -60%;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 235deg,
+      rgba(96, 165, 250, 0.55) 280deg,
+      rgba(139, 92, 246, 0.95) 315deg,
+      rgba(224, 212, 255, 1) 340deg,
+      rgba(139, 92, 246, 0.5) 355deg,
+      transparent 360deg
+    );
+    animation: beamSpin 3.2s linear infinite;
+  }
+  @keyframes beamSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Warm specular glint on top bezel directly beneath glowing 3D bulb */
+  .bezel-warm-glint {
+    position: absolute;
+    left: 10px;
+    top: -1px;
+    width: 190px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255,214,118,0) 0%, rgba(255,224,144,0.88) 42%, rgba(255,246,206,1) 50%, rgba(255,214,118,0.82) 58%, rgba(255,214,118,0) 100%);
+    filter: blur(0.6px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 8;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Top-edge Thinking Aurora Canvas */
+  .aurora-canvas {
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .aurora-canvas.active { opacity: 1; }
+
+  /* Bottom-edge Liquid Voice Glow Wave Canvas */
+  .voice-wave-canvas {
+    position: absolute;
+    left: 0; bottom: 0;
+    width: 100%;
+    height: 80px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .voice-wave-canvas.active { opacity: 1; }
+
+  /* ---- DYNAMIC OWL MASCOT + 3D BREATHING LIGHTBULB RIG (STRICTLY TOPMOST z-index: 50!) ---- */
+  .owl-rig {
+    position: absolute;
+    left: 16px;
+    top: -10px;
+    width: 102px;
+    height: 88px;
+    z-index: 50;
+    pointer-events: none;
+    overflow: visible;
+    transition: left 0.5s var(--ease-spring), top 0.5s var(--ease-spring);
+  }
+  .owl-rig.card-mode {
+    left: 20px;
+    top: -12px;
+  }
+  .owl-body-wrap {
+    position: relative;
+    width: 102px;
+    height: 88px;
+    transform-origin: 50% 86%;
+    will-change: transform;
+  }
+  .owl-body-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+  }
+  /* Warm top ear glint when lightbulb glows */
+  .owl-ear-glint {
+    position: absolute;
+    left: 18px; top: -4px;
+    width: 66px; height: 28px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 30%, rgba(255,224,126,0.58), rgba(255,190,66,0) 72%);
+    filter: blur(5px);
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* Dynamic Blinking Eyelids (aligned precisely to owl_body.png eyes!) */
+  .owl-lid {
+    position: absolute;
+    width: 11px;
+    height: 15px;
+    border-radius: 999px;
+    background: #f5f7fc;
+    top: 39px;
+    transform-origin: top center;
+    transform: scaleY(0);
+    pointer-events: none;
+  }
+  .owl-lid-l { left: 33px; }
+  .owl-lid-r { left: 58px; }
+  /* Subtle speaking glow halo behind owl when AI or User speaks */
+  .owl-speak-halo {
+    position: absolute;
+    left: 50%; top: 52%;
+    width: 116px; height: 100px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(112, 168, 255, 0.34) 0%, rgba(130, 77, 252, 0.14) 50%, transparent 74%);
+    filter: blur(8px);
+    opacity: 0;
+    z-index: -1;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .owl-speak-halo.active { opacity: 1; }
+
+  /* 3D Breathing Lightbulb (floats completely unclipped above card top edge!) */
+  .bulb-stage {
+    position: absolute;
+    left: 50%;
+    top: -64px;
+    width: 96px;
+    height: 96px;
+    transform: translateX(-50%) scale(0.45);
+    opacity: 0;
+    transition: opacity 0.42s var(--ease-spring), transform 0.52s var(--ease-spring);
+    pointer-events: none;
+    z-index: 52;
+  }
+  .bulb-stage.active {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .bulb-halo {
+    position: absolute;
+    left: 50%; top: 44%;
+    width: 86px; height: 86px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(255,236,162,0.85) 0%, rgba(255,198,76,0.42) 44%, rgba(255,170,42,0) 75%);
+    filter: blur(8px);
+  }
+  .bulb-rig {
+    position: absolute;
+    left: 50%; top: 52%;
+    width: 34px; height: 48px;
+    transform: translate(-50%, -50%);
+    transform-origin: 50% 88%;
+  }
+  .bulb-img-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .bulb-sparkle {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff8d6 0%, #ffd257 48%, rgba(255,190,48,0) 100%);
+    pointer-events: none;
+  }
+
+  /* ---- Header Row inside AI Card (STRICTLY SINGLE-LINE EVERYWHERE!) ---- */
+  .ai-header {
+    position: relative;
+    z-index: 4;
+    height: 80px;
+    padding: 0 26px 0 134px;
+    display: flex;
+    align-items: center;
+    transition: height 0.45s var(--ease-spring), padding 0.45s var(--ease-spring);
+  }
+  .ai-card-shell.card-open .ai-header {
+    height: 88px;
+    padding: 2px 26px 0 138px;
+  }
+  .transcript-viewport {
+    position: relative;
+    width: 100%;
+    height: 44px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+  .transcript-viewport.masked {
+    mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 94%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 94%, transparent 100%);
+  }
+  .transcript-track {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 25px;
+    font-weight: 500;
+    color: #ffffff;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    will-change: transform;
+  }
+
+  /* ---- Dynamic Body Container inside AI Card ---- */
+  .ai-body {
+    position: relative;
+    z-index: 4;
+    padding: 0 24px 24px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s var(--ease-spring), transform 0.45s var(--ease-spring);
+  }
+  .ai-body.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ===== BODY 1: S03 AI Cloud Waiting Checklist ===== */
+  .waiting-subtitle {
+    font-size: 20px;
+    font-weight: 400;
+    margin: 4px 0 18px 2px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.52) 0%, #ffffff 48%, rgba(255,255,255,0.52) 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: subtitleShimmer 2.6s linear infinite;
+  }
+  @keyframes subtitleShimmer {
+    0% { background-position: 110% 0; }
+    100% { background-position: -110% 0; }
+  }
+  .waiting-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .waiting-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 20px;
+    color: rgba(210, 214, 226, 0.56);
+    transition: color 0.35s ease, transform 0.35s var(--ease-spring);
+  }
+  .waiting-row.active {
+    color: #ffffff;
+    font-weight: 500;
+    transform: translateX(3px);
+  }
+  .waiting-row.done {
+    color: rgba(242, 244, 250, 0.92);
+  }
+  .orb-canvas {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  /* ===== BODY 2: S04-S05 Simple Atomic 3-Restaurant List ===== */
+  .ai-reasoning-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 4px 14px;
+    font-size: 19px;
+    color: rgba(255, 255, 255, 0.68);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .ai-reasoning-bar:hover { color: rgba(255, 255, 255, 0.92); }
+  .ai-reasoning-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ai-reasoning-bar.expanded .ai-reasoning-text {
+    white-space: normal;
+    line-height: 1.48;
+  }
+  .ai-reasoning-chev {
+    width: 20px; height: 20px; flex-shrink: 0;
+    transition: transform 0.3s var(--ease-spring);
+  }
+  .ai-reasoning-bar.expanded .ai-reasoning-chev { transform: rotate(180deg); }
+
+  .rest-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .rest-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 15px;
+    height: 158px;
+    border-radius: 16px;
+    background: rgba(38, 39, 46, 0.56);
+    border: 1.8px solid rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+    transition:
+      background 0.28s ease,
+      border-color 0.28s ease,
+      transform 0.28s var(--ease-spring),
+      box-shadow 0.28s ease;
+  }
+  .rest-item:hover {
+    background: rgba(50, 52, 62, 0.72);
+    border-color: rgba(255, 255, 255, 0.14);
+    transform: translateY(-1px);
+  }
+  .rest-item.selected {
+    background: rgba(62, 54, 96, 0.54);
+    border-color: rgba(130, 77, 252, 0.8);
+    box-shadow: 0 8px 26px rgba(130, 77, 252, 0.24), inset 0 0 0 1px rgba(167, 139, 250, 0.22);
+  }
+  .rest-thumb-wrap {
+    position: relative;
+    width: 126px;
+    height: 126px;
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #23242b;
+  }
+  .rest-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .rest-rank {
+    position: absolute;
+    left: 6px; top: 6px;
+    width: 26px; height: 26px;
+    border-radius: 7px;
+    background: rgba(18, 20, 28, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .rest-item.selected .rest-rank {
+    background: #824dfc;
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+  .rest-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rest-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .rest-name {
+    font-size: 24px;
+    font-weight: 500;
+    color: #fafcff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ai-rec-badge {
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: rgba(130, 77, 252, 0.32);
+    border: 1px solid rgba(167, 139, 250, 0.5);
+    color: #e9ddff;
+    font-size: 17px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .rest-loc-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 22px;
+  }
+  .rest-dist { color: #fafcff; font-weight: 500; }
+  .rest-addr { color: rgba(250, 252, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rest-tags {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+  .rest-tag {
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(204, 208, 220, 0.55);
+    color: #e2e4ec;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .rest-item.selected .rest-tag.highlight-tag {
+    border-color: rgba(130, 77, 252, 0.8);
+    background: rgba(130, 77, 252, 0.16);
+    color: #dfd3ff;
+  }
+
+  .quick-chips-row {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .quick-chip {
+    height: 54px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: rgba(56, 58, 68, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 19px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+  }
+  .quick-chip:hover {
+    background: rgba(82, 76, 118, 0.78);
+    border-color: rgba(167, 139, 250, 0.5);
+    transform: translateY(-1px);
+  }
+  .chip-quote-dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: #16171d;
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ===== BODY 3: S06-S07 Complex Unified Full-Canvas Panel (一整块) ===== */
+  .complex-subtitle {
+    font-size: 21px;
+    color: rgba(255, 255, 255, 0.76);
+    margin: 2px 0 18px 2px;
+  }
+  .complex-grid {
+    display: grid;
+    grid-template-columns: 560px 1fr;
+    gap: 24px;
+    align-items: stretch;
+  }
+  .complex-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .complex-map-wrap {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #141519;
+    border: 1.5px solid rgba(255, 255, 255, 0.09);
+    height: 100%;
+    min-height: 604px;
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.45);
+  }
+  .complex-map-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.75s var(--ease-spring);
+  }
+  .mini-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    cursor: pointer;
+    z-index: 6;
+    transition: transform 0.4s var(--ease-spring), filter 0.3s ease;
+  }
+  .mini-pin:hover { transform: translate(-50%, -108%) scale(1.08); }
+  .mini-pin.active {
+    transform: translate(-50%, -112%) scale(1.24);
+    z-index: 10;
+    filter: drop-shadow(0 6px 18px rgba(130, 77, 252, 0.78));
+  }
+  .mini-pin-label {
+    position: absolute;
+    left: 50%; top: -32px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(18, 19, 26, 0.9);
+    border: 1px solid rgba(167, 139, 250, 0.5);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .mini-pin.active .mini-pin-label,
+  .mini-pin:hover .mini-pin-label {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-4px);
+  }
+  .mini-puck {
+    position: absolute;
+    left: 48%; top: 58%;
+    width: 66px; height: 66px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.5), 0 0 0 6px rgba(59, 130, 246, 0.22);
+    transform: translate(-50%, -50%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 5;
+  }
+  .mini-puck svg { width: 30px; height: 30px; transform: translateY(-2px); }
+
+  /* Primary Purple Glowing Action Button */
+  .cta-btn {
+    width: 100%;
+    height: 78px;
+    border-radius: 14px;
+    background: rgba(130, 77, 252, 0.22);
+    border: 2.5px solid #824dfc;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 8px 26px rgba(130, 77, 252, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transition: background 0.2s ease, transform 0.16s var(--ease-spring), box-shadow 0.24s ease;
+  }
+  .cta-btn:hover {
+    background: rgba(130, 77, 252, 0.36);
+    box-shadow: 0 10px 34px rgba(130, 77, 252, 0.44);
+    transform: translateY(-1px);
+  }
+  .cta-btn:active { transform: scale(0.985); }
+  .cta-btn.secondary {
+    background: #56555d;
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  }
+  .cta-btn.secondary:hover {
+    background: #676670;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  }
+
+  /* ===== BODY 4: Queueing / Phone Booking ===== */
+  .user-echo-line {
+    font-size: 23px;
+    color: rgba(255, 255, 255, 0.42);
+    margin: 4px 0 18px 2px;
+  }
+  .single-action-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .phone-line {
+    font-size: 20px;
+    color: rgba(232, 235, 244, 0.85);
+    letter-spacing: 0.02em;
+  }
+
+  /* ===== BODY 5: AI Phone Call Waveform Waiting ===== */
+  .call-disclaimer {
+    font-size: 19px;
+    color: rgba(255, 255, 255, 0.78);
+    margin: 2px 0 14px 2px;
+  }
+  .call-status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 19px;
+    color: rgba(255, 255, 255, 0.86);
+    margin-bottom: 14px;
+  }
+  .call-timer-pill {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(130, 77, 252, 0.22);
+    border: 1px solid rgba(167, 139, 250, 0.4);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    color: #e4d4ff;
+  }
+  .call-wave-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .call-phone-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(58, 60, 72, 0.82);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #e9ddff;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(130, 77, 252, 0.25);
+  }
+  .call-wave-canvas {
+    width: 416px;
+    height: 60px;
+    flex: 1;
+    display: block;
+  }
+  .call-merchant-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.26);
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+  .call-merchant-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .call-footer-note {
+    text-align: center;
+    font-size: 19px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  /* ===== BODY 6: Traffic Congestion Alert ===== */
+  .alert-eta-line {
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.82);
+    margin: 4px 0 20px 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .eta-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #f59e0b;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+    flex-shrink: 0;
+  }
+  .dual-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    padding: 0 12px;
+  }
+
+  /* Inline micro-toast */
+  .cockpit-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 20px);
+    padding: 13px 26px;
+    border-radius: 999px;
+    background: rgba(22, 24, 34, 0.94);
+    border: 1.5px solid rgba(130, 77, 252, 0.62);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 500;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(130, 77, 252, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+    transition: opacity 0.35s ease, transform 0.45s var(--ease-spring);
+  }
+  .cockpit-toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* ---- Bottom Dock Bar (1848×85) ---- */
+  .dock-bar {
+    position: absolute;
+    left: 36px;
+    top: 979px;
+    width: 1848px;
+    height: 85px;
+    border-radius: 42px;
+    background: #17181c;
+    border: 1.5px solid rgba(255, 255, 255, 0.06);
+    padding: 0 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 30;
+  }
+  .dock-group { display: flex; align-items: center; gap: 38px; }
+  .dock-icon-btn {
+    width: 50px; height: 50px;
+    border-radius: 14px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+  .dock-icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
+  .dock-icon-btn:active { transform: scale(0.92); }
+  .dock-icon-btn.lit { color: #f59e0b; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.55)); }
+  .dock-icon-btn.fan-on svg { animation: spinSlow 2.4s linear infinite; color: #60a5fa; }
+  @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .dock-icon-btn svg { width: 32px; height: 32px; }
+
+  .dock-temp {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: "SF Pro Display", sans-serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.92);
+    font-variant-numeric: tabular-nums;
+  }
+  .temp-step {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.45);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 24px;
+    transition: color 0.2s ease, background 0.2s ease;
+  }
+  .temp-step:hover { color: #fff; background: rgba(255,255,255,0.08); }
+
+  .dock-apps { display: flex; align-items: center; gap: 34px; }
+  .dock-app-tile {
+    width: 50px; height: 50px;
+    border-radius: 13px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s var(--ease-spring);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  .dock-app-tile:hover { transform: translateY(-2px) scale(1.06); }
+  .dock-app-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dock-divider { width: 1.5px; height: 36px; background: rgba(255, 255, 255, 0.14); }
+  .dock-app-grid {
+    width: 50px; height: 50px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #272936, #1b1c24);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 9px;
+    cursor: pointer;
+    transition: transform 0.2s var(--ease-spring);
+  }
+  .dock-app-grid:hover { transform: translateY(-2px) scale(1.06); }
+  .dock-app-grid span { border-radius: 4px; display: block; }
+
+  /* ======================== DIRECTOR / STORYBOARD BAR ======================== */
+  .director-bar {
+    width: 100%;
+    max-width: 1500px;
+    background: rgba(18, 19, 26, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(22px);
+    border-radius: 16px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+    z-index: 60;
+    flex-shrink: 0;
+  }
+  .viewport-root.clean-mode .director-bar { display: none; }
+
+  .director-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .dir-left { display: flex; align-items: center; gap: 8px; }
+  .dir-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e4e8f4;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  }
+  .dir-btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
+  .dir-btn:active { transform: scale(0.96); }
+  .dir-btn.primary {
+    background: linear-gradient(135deg, #7c4dff, #5b6cff);
+    border-color: rgba(180, 160, 255, 0.45);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(110, 86, 255, 0.36);
+  }
+  .dir-btn.primary.playing { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+  .dir-btn.on {
+    background: rgba(130, 77, 252, 0.22);
+    border-color: rgba(167, 139, 250, 0.55);
+    color: #efe9ff;
+  }
+
+  .dir-center {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .stage-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(130, 77, 252, 0.22);
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    color: #dfd3ff;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stage-caption {
+    color: #f3f5fc;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-hint {
+    color: #939bb0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .timeline-strip {
+    display: grid;
+    grid-template-columns: repeat(19, 1fr);
+    gap: 3px;
+  }
+  .tl-node {
+    position: relative;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.035);
+    color: #9ba3b8;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .tl-node:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+  .tl-node.passed {
+    background: rgba(130, 77, 252, 0.12);
+    border-color: rgba(130, 77, 252, 0.28);
+    color: #cfc4f5;
+  }
+  .tl-node.active {
+    background: rgba(130, 77, 252, 0.34);
+    border-color: #a78bfa;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(130, 77, 252, 0.38);
+  }
+  .tl-num { opacity: 0.65; font-size: 9.5px; }
+
+  .restore-bar-btn {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(18, 20, 28, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.78);
+    font-family: inherit;
+    font-size: 12px;
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+    z-index: 80;
+    display: none;
+  }
+  .viewport-root.clean-mode .restore-bar-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .restore-bar-btn:hover { background: rgba(36, 40, 56, 0.92); color: #fff; }
+
+  /* ======================== CUSTOM VOICE STUDIO DRAWER ======================== */
+  .voice-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 10, 0.72);
+    backdrop-filter: blur(12px);
+    z-index: 120;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .voice-modal-backdrop.open { display: flex; }
+  .voice-modal {
+    width: 100%;
+    max-width: 820px;
+    max-height: 84vh;
+    background: #14161e;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .vm-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .vm-head h3 { font-size: 16px; font-weight: 600; color: #fff; }
+  .vm-head p { font-size: 12px; color: #96a0b8; margin-top: 3px; }
+  .vm-list {
+    padding: 12px 18px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .vm-row {
+    display: grid;
+    grid-template-columns: 112px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .vm-row.custom { border-color: rgba(130, 77, 252, 0.55); background: rgba(130, 77, 252, 0.1); }
+  .vm-tag { font-size: 12px; font-weight: 600; color: #d8ccff; }
+  .vm-file { font-size: 10.5px; color: #7e879c; font-family: ui-monospace, SFMono-Regular, monospace; margin-top: 2px; }
+  .vm-script { font-size: 12.5px; color: #e6eaf5; line-height: 1.45; }
+  .vm-actions { display: flex; align-items: center; gap: 6px; }
+  .vm-btn {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e8ecf8;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .vm-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+  .vm-btn.rec { border-color: rgba(244, 63, 94, 0.55); color: #fda4af; }
+  .vm-btn.rec.recording { background: #e11d48; border-color: #fb7185; color: #fff; animation: pulseRec 1s ease-in-out infinite; }
+  @keyframes pulseRec { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+  /* Chapter buttons row in Director Bar */
+  .chapter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chap-btn {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    background: rgba(130, 77, 252, 0.1);
+    color: #dfd6ff;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+  .chap-btn:hover { background: rgba(130, 77, 252, 0.26); border-color: rgba(167, 139, 250, 0.6); color: #fff; }
+  .chap-btn.active { background: linear-gradient(135deg, #7c4dff, #5b6cff); border-color: #c4b5fd; color: #fff; box-shadow: 0 0 14px rgba(124, 77, 255, 0.4); }
+
+  /* Allow JS-driven live width growth on expanding voice capsules without fighting CSS transition */
+  .ai-card-shell.live-grow {
+    transition:
+      height 0.55s var(--ease-spring),
+      border-radius 0.5s var(--ease-spring),
+      opacity 0.32s var(--ease-spring),
+      transform 0.42s var(--ease-spring),
+      border-color 0.4s ease,
+      box-shadow 0.45s ease !important;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-root" id="viewportRoot">
+  <div class="stage-shell" id="stageShell">
+    <div class="cockpit-scaler" id="cockpitScaler">
+      <div class="cockpit" id="cockpit">
+
+        <!-- ==================== TOP STATUS BAR ==================== -->
+        <header class="status-bar">
+          <div class="gear-strip" id="gearStrip">
+            <span class="gear-item active" data-gear="P">P</span>
+            <span class="gear-item" data-gear="R">R</span>
+            <span class="gear-item" data-gear="N">N</span>
+            <span class="gear-item" data-gear="D">D</span>
+          </div>
+          <div class="status-clock" id="statusClock">20:32</div>
+          <div class="status-icons">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+            <svg viewBox="0 0 28 24" fill="currentColor"><text x="0" y="10" font-size="9" font-weight="600" font-family="SF Pro, sans-serif">5G</text><rect x="6" y="16" width="3" height="6" rx="1"/><rect x="11" y="13" width="3" height="9" rx="1"/><rect x="16" y="10" width="3" height="12" rx="1"/><rect x="21" y="7" width="3" height="15" rx="1"/></svg>
+          </div>
+        </header>
+
+        <!-- ==================== LEFT SR PANEL ==================== -->
+        <section class="panel-sr" id="panelSr">
+          <div class="sr-top-scrim"></div>
+
+          <!-- SR Layer 1: Parked P-Gear Car Studio -->
+          <div class="sr-layer sr-parked active" id="srParked">
+            <img class="sr-parked-car" src="./assets/car_studio_p.png" alt="3D Sedan Studio" />
+            <div class="sr-gear-big">P</div>
+            <button class="car-pin car-pin-lock" id="pinLock" title="车门锁">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </button>
+            <button class="car-pin car-pin-trunk" id="pinTrunk" title="后备箱">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-4l-2-5H9l-4 5v4z"/><path d="M5 12l-2-4"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>
+            </button>
+            <button class="car-pin car-pin-frunk" id="pinFrunk" title="前备箱">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16v-4l-3-4H7l-3 4v4z"/><path d="M17 9l3-3"/><circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/></svg>
+            </button>
+          </div>
+
+          <!-- SR Layer 2: Parking Garage Low-Speed Driving -->
+          <div class="sr-layer" id="srParking">
+            <img class="sr-parking-img" src="./assets/sr_parking_panel.jpg" alt="Parking SR" />
+          </div>
+
+          <!-- SR Layer 3: City Highway Driving with DriveSceneStudio Continuous Blue Navigation Ribbon -->
+          <div class="sr-layer" id="srHighway">
+            <img class="sr-highway-img" src="./assets/sr_highway_panel.jpg" alt="Highway SR" />
+            <svg class="sr-nav-ribbon-svg" viewBox="0 0 624 874" fill="none">
+              <defs>
+                <!-- Dead-straight vertical centered DriveSceneStudio blue ADAS navigation path (x=299, ahead of car hood y=534 -> y=248) -->
+                <linearGradient id="srBlueFill" x1="299" y1="536" x2="299" y2="248" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0b7cff" stop-opacity="0.96"/>
+                  <stop offset="55%" stop-color="#2da4ff" stop-opacity="0.88"/>
+                  <stop offset="86%" stop-color="#4cc2ff" stop-opacity="0.48"/>
+                  <stop offset="100%" stop-color="#60d4ff" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="srBlueEdge" x1="299" y1="536" x2="299" y2="248" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#88d8ff" stop-opacity="0.95"/>
+                  <stop offset="70%" stop-color="#60c8ff" stop-opacity="0.6"/>
+                  <stop offset="100%" stop-color="#60c8ff" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="srPulseWave" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+                  <stop offset="50%" stop-color="#c6f0ff" stop-opacity="0.58"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                </linearGradient>
+                <filter id="srBlueGlow" x="-50%" y="-20%" width="200%" height="140%">
+                  <feGaussianBlur stdDeviation="10"/>
+                </filter>
+                <clipPath id="srRibbonClip">
+                  <!-- Perfectly symmetric straight vertical perspective ribbon centered at x=299, starting cleanly ahead of front bumper y=534 -->
+                  <polygon points="271,534 327,534 307,248 291,248"/>
+                </clipPath>
+              </defs>
+              <!-- Soft outer blue road bloom -->
+              <polygon points="266,536 332,536 310,248 288,248" fill="#1888ff" opacity="0.46" filter="url(#srBlueGlow)"/>
+              <!-- Crisp continuous straight blue navigation carpet -->
+              <polygon points="271,534 327,534 307,248 291,248" fill="url(#srBlueFill)"/>
+              <!-- Symmetric left & right luminous lane guide rails -->
+              <line x1="272" y1="534" x2="291.5" y2="248" stroke="url(#srBlueEdge)" stroke-width="2.2"/>
+              <line x1="326" y1="534" x2="306.5" y2="248" stroke="url(#srBlueEdge)" stroke-width="2.2"/>
+              <!-- Smooth forward-traveling specular shimmer strictly clipped inside the straight blue ribbon -->
+              <g clip-path="url(#srRibbonClip)">
+                <rect class="sr-ribbon-pulse" x="260" y="300" width="80" height="120" fill="url(#srPulseWave)"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Dynamic Speedometer HUD (Parking & Highway) -->
+          <div class="sr-speed-hud" id="srSpeedHud">
+            <div class="sr-speed-val" id="srSpeedVal">3</div>
+            <div class="sr-speed-unit">km/h</div>
+          </div>
+        </section>
+
+        <!-- ==================== RIGHT MAP PANEL ==================== -->
+        <section class="panel-map" id="panelMap">
+          <img class="map-bg-layer map-bg-clean" id="mapClean" src="./assets/map_clean.png" alt="Dark Map" />
+          <img class="map-bg-poi" id="mapPoi" src="./assets/map_poi.png" alt="Yichang POI Map" />
+
+          <!-- Navigation Route SVG Layer (Dynamically trimmed so route ALWAYS starts from the blue vehicle puck!) -->
+          <svg class="map-svg-layer" id="mapSvgLayer" viewBox="0 0 1200 874">
+            <defs>
+              <linearGradient id="routeGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#a78bfa"/>
+                <stop offset="50%" stop-color="#824dfc"/>
+                <stop offset="100%" stop-color="#c084fc"/>
+              </linearGradient>
+            </defs>
+            <path id="routeGlow" class="route-glow" d="" />
+            <path id="routeCore" class="route-core" d="" />
+            <path id="routeFlow" class="route-flow" d="" />
+            <path id="routeJam" class="route-jam" d="M 419 432 L 428 370 L 441 304" />
+          </svg>
+
+          <!-- Candidate Pins 1, 2, 3 on Main Map (S03-S04) -->
+          <div class="map-pin-badge" id="mainPin1" style="left: 966px; top: 274px;">
+            <svg viewBox="0 0 40 50" fill="none"><path d="M20 48C20 48 36 31.8 36 19C36 10.16 28.84 3 20 3C11.16 3 4 10.16 4 19C4 31.8 20 48 20 48Z" fill="#5b5c66" stroke="rgba(255,255,255,0.45)" stroke-width="2"/><circle cx="20" cy="19" r="11" fill="#ffffff"/><text x="20" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#181920">1</text></svg>
+          </div>
+          <div class="map-pin-badge" id="mainPin2" style="left: 1106px; top: 786px;">
+            <svg viewBox="0 0 40 50" fill="none"><path d="M20 48C20 48 36 31.8 36 19C36 10.16 28.84 3 20 3C11.16 3 4 10.16 4 19C4 31.8 20 48 20 48Z" fill="#5b5c66" stroke="rgba(255,255,255,0.45)" stroke-width="2"/><circle cx="20" cy="19" r="11" fill="#ffffff"/><text x="20" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#181920">2</text></svg>
+          </div>
+          <div class="map-pin-badge" id="mainPin3" style="left: 748px; top: 158px;">
+            <svg viewBox="0 0 40 50" fill="none"><path d="M20 48C20 48 36 31.8 36 19C36 10.16 28.84 3 20 3C11.16 3 4 10.16 4 19C4 31.8 20 48 20 48Z" fill="#5b5c66" stroke="rgba(255,255,255,0.45)" stroke-width="2"/><circle cx="20" cy="19" r="11" fill="#ffffff"/><text x="20" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#181920">3</text></svg>
+          </div>
+
+          <!-- Destination Nav Pin -->
+          <div class="dest-pin" id="destPin">
+            <div class="dest-pin-pulse"></div>
+            <svg width="52" height="64" viewBox="0 0 52 64" fill="none">
+              <path id="destPinFill" d="M26 60C26 60 47 39 47 23.5C47 11.63 37.6 2 26 2C14.4 2 5 11.63 5 23.5C5 39 26 60 26 60Z" fill="#824dfc" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="26" cy="23.5" r="8.5" fill="#ffffff"/>
+            </svg>
+          </div>
+
+          <!-- Vehicle Nav Puck -->
+          <div class="nav-puck" id="navPuck" style="left: 716px; top: 536px;">
+            <svg viewBox="0 0 36 36" fill="none">
+              <path d="M18 4L30 30L18 24L6 30L18 4Z" fill="#2584ff"/>
+            </svg>
+          </div>
+
+          <!-- Right Vertical Map Controls Capsule -->
+          <div class="map-controls" id="mapControls">
+            <button class="map-ctrl-btn" title="搜索目的地" onclick="goStage(1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            </button>
+            <button class="map-ctrl-btn" title="附近充电站" onclick="showToast('已为您扫描附近 3 个可用快充站')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="11" height="18" rx="2"/><path d="M11 8l-2 4h3l-1 4"/><path d="M16 8h2a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg>
+            </button>
+            <button class="map-ctrl-btn" title="路线全览" onclick="showToast('已切换至全程路线视图')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 15.5V9a3 3 0 0 1 6 0v6a3 3 0 0 0 6 0V8.5"/></svg>
+            </button>
+            <button class="map-ctrl-btn" title="播报音量" onclick="toggleSound()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+          </div>
+
+          <!-- S01 Idle Map Search Panel -->
+          <div class="idle-search-panel" id="idleSearchPanel">
+            <div class="idle-search-box" onclick="goStage(1)">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <span>搜索目的地</span>
+            </div>
+            <div class="idle-history-card">
+              <div class="idle-tabs">
+                <div class="idle-tab active" onclick="switchIdleTab(this, 'history')">历史</div>
+                <div class="idle-tab" onclick="switchIdleTab(this, 'fav')">收藏</div>
+              </div>
+              <div id="idleRows">
+                <div class="idle-row" onclick="goStage(1)">
+                  <svg class="idle-row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+                  <div class="idle-row-meta">
+                    <div class="idle-row-title">家</div>
+                    <div class="idle-row-sub">12 km &nbsp;嘉松北路88弄12号</div>
+                  </div>
+                  <svg class="idle-row-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 19V9a4 4 0 0 1 4-4h5"/><polyline points="14 2 18 5 14 8"/></svg>
+                </div>
+                <div class="idle-row" onclick="goStage(1)">
+                  <svg class="idle-row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="10" height="16" rx="1"/><path d="M14 10h6v10h-6"/><path d="M8 8h2M8 12h2M8 16h2"/></svg>
+                  <div class="idle-row-meta">
+                    <div class="idle-row-title">公司</div>
+                    <div class="idle-row-sub">3.3 km &nbsp;嘉定叶城路 Robo Base</div>
+                  </div>
+                  <svg class="idle-row-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 19V9a4 4 0 0 1 4-4h5"/><polyline points="14 2 18 5 14 8"/></svg>
+                </div>
+                <div class="idle-row" onclick="goStage(1)">
+                  <svg class="idle-row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                  <div class="idle-row-meta">
+                    <div class="idle-row-title">机器人基地充电站</div>
+                    <div class="idle-row-sub">3.4 km &nbsp;嘉定区叶城路</div>
+                  </div>
+                  <svg class="idle-row-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 19V9a4 4 0 0 1 4-4h5"/><polyline points="14 2 18 5 14 8"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cockpit-toast" id="cockpitToast"></div>
+        </section>
+
+        <!-- ==================== UNIFIED MORPHING AI CARD (DIRECTLY IN .cockpit -> NEVER CLIPPED!) ==================== -->
+        <div class="ai-card-anchor">
+          <div class="ai-card-shell" id="aiCard">
+            <!-- Animated Conic Border Beam -->
+            <div class="border-beam-ring" id="borderBeam"></div>
+            <!-- Warm Specular Top Glass Glint under 3D Bulb -->
+            <div class="bezel-warm-glint" id="bezelWarm"></div>
+
+            <!-- Dynamic Peeking Owl + 3D Breathing Lightbulb (TOPMOST z-index: 50, NEVER COVERED!) -->
+            <div class="owl-rig" id="owlRig">
+              <div class="bulb-stage" id="bulbStage">
+                <div class="bulb-halo" id="bulbHalo"></div>
+                <div class="bulb-rig" id="bulbRig">
+                  <img class="bulb-img-layer" id="bulbDim" src="./assets/bulb_3d_dim.png" alt="" />
+                  <img class="bulb-img-layer" id="bulbBright" src="./assets/bulb_3d_bright.png" alt="" />
+                </div>
+                <span class="bulb-sparkle" id="sp0" style="width:7px;height:7px;left:16px;top:36px;"></span>
+                <span class="bulb-sparkle" id="sp1" style="width:5px;height:5px;left:22px;top:52px;"></span>
+                <span class="bulb-sparkle" id="sp2" style="width:8px;height:8px;right:14px;top:24px;"></span>
+                <span class="bulb-sparkle" id="sp3" style="width:5.5px;height:5.5px;right:18px;top:54px;"></span>
+              </div>
+              <div class="owl-body-wrap" id="owlBodyWrap">
+                <div class="owl-speak-halo" id="owlSpeakHalo"></div>
+                <img class="owl-body-img" id="owlImg" src="./assets/owl_body.png" alt="AI Owl" />
+                <div class="owl-ear-glint" id="owlEarGlint"></div>
+                <div class="owl-lid owl-lid-l" id="lidL"></div>
+                <div class="owl-lid owl-lid-r" id="lidR"></div>
+              </div>
+            </div>
+
+            <!-- Clipped Glass Card Interior -->
+            <div class="ai-card-clip">
+              <canvas class="aurora-canvas" id="auroraCanvas" width="1220" height="760"></canvas>
+              <canvas class="voice-wave-canvas" id="voiceWaveCanvas" width="1164" height="160"></canvas>
+
+              <!-- Single-Line Header Bar (NEVER wraps to 2 lines!) -->
+              <div class="ai-header" id="aiHeader">
+                <div class="transcript-viewport" id="transcriptViewport">
+                  <span class="transcript-track" id="transcriptTrack"></span>
+                </div>
+              </div>
+
+              <!-- Dynamic Body Slot -->
+              <div class="ai-body" id="aiBody"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== BOTTOM DOCK BAR ==================== -->
+        <footer class="dock-bar">
+          <div class="dock-group">
+            <button class="dock-icon-btn" title="返回主页" onclick="goStage(0)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2L3 10.6V20a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.4L12 3.2z"/></svg>
+            </button>
+            <button class="dock-icon-btn" title="车辆控制" onclick="showToast('车控面板：当前胎压正常 · 续航 486 km')">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7zm2.5 3a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>
+            </button>
+            <div class="dock-temp">
+              <button class="temp-step" onclick="adjustTemp('L', -0.5)">‹</button>
+              <span id="tempL">20.0°</span>
+              <button class="temp-step" onclick="adjustTemp('L', 0.5)">›</button>
+            </div>
+            <button class="dock-icon-btn" id="seatL" title="主驾座椅加热" onclick="toggleLit(this, '主驾座椅加热')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10l-1.5-5H9l-1-6H6"/><path d="M11 4c0 1.2-1 1.8-1 3M15 4c0 1.2-1 1.8-1 3M19 4c0 1.2-1 1.8-1 3"/></svg>
+            </button>
+            <button class="dock-icon-btn" id="fanBtn" title="空调风量" onclick="toggleFan(this)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c-1.1 0-2-.9-2-2 0-3.2 2.4-6.5 5-6.5 1.8 0 3 1.2 3 2.8 0 2.7-3.3 5.7-6 5.7zm0 0c0-1.1.9-2 2-2 3.2 0 6.5 2.4 6.5 5 0 1.8-1.2 3-2.8 3-2.7 0-5.7-3.3-5.7-6zm0 0c1.1 0 2 .9 2 2 0 3.2-2.4 6.5-5 6.5-1.8 0-3-1.2-3-2.8 0-2.7 3.3-5.7 6-5.7zm0 0c0 1.1-.9 2-2 2-3.2 0-6.5-2.4-6.5-5 0-1.8 1.2-3 2.8-3 2.7 0 5.7 3.3 5.7 6z"/></svg>
+            </button>
+          </div>
+
+          <div class="dock-apps">
+            <div class="dock-app-tile" title="影音娱乐" onclick="showToast('车载影音待命中')"><img src="./assets/dock_app1.png" alt="Media" /></div>
+            <div class="dock-divider"></div>
+            <div class="dock-app-tile" title="QQ音乐" onclick="showToast('音乐已自动降低音量，优先 AI 语音播报')"><img src="./assets/dock_app2.png" alt="Music" /></div>
+            <div class="dock-app-tile" title="智能导航" onclick="showToast('导航引擎实时联动 AI 助手')"><img src="./assets/dock_app3.png" alt="Nav" /></div>
+            <div class="dock-app-grid" title="全部应用" onclick="showToast('已打开原子能力应用矩阵')">
+              <span style="background:#38bdf8"></span>
+              <span style="background:#f43f5e"></span>
+              <span style="background:#4ade80"></span>
+              <span style="background:#f59e0b"></span>
+            </div>
+          </div>
+
+          <div class="dock-group">
+            <button class="dock-icon-btn" title="前挡除雾" onclick="toggleLit(this, '前挡风玻璃除雾')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c3-7 15-7 18 0l-2 3H5l-2-3z"/><path d="M9 12v-3M12 11V8M15 12v-3"/></svg>
+            </button>
+            <button class="dock-icon-btn" id="seatR" title="副驾座椅加热" onclick="toggleLit(this, '副驾座椅加热')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18H7l1.5-5H15l1-6h2"/><path d="M5 4c0 1.2 1 1.8 1 3M9 4c0 1.2 1 1.8 1 3M13 4c0 1.2 1 1.8 1 3"/></svg>
+            </button>
+            <div class="dock-temp">
+              <button class="temp-step" onclick="adjustTemp('R', -0.5)">‹</button>
+              <span id="tempR">20.0°</span>
+              <button class="temp-step" onclick="adjustTemp('R', 0.5)">›</button>
+            </div>
+            <button class="dock-icon-btn" title="提示音开关" onclick="toggleSound()">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </footer>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COLLAPSIBLE DIRECTOR BAR ==================== -->
+  <div class="director-bar" id="directorBar">
+    <div class="director-top">
+      <div class="dir-left">
+        <button class="dir-btn primary" id="btnAutoPlay" onclick="toggleAutoPlay()">▶ 一键演示全流程</button>
+        <button class="dir-btn" onclick="prevStage()">← 上一步</button>
+        <button class="dir-btn" onclick="nextStage()">下一步 →</button>
+        <button class="dir-btn" onclick="goStage(0)">↺ 重置</button>
+      </div>
+      <div class="dir-center">
+        <span class="stage-badge" id="dirBadge">01 / 19</span>
+        <span class="stage-caption" id="dirTitle">01 · 驻车待机 · 桌面地图</span>
+        <span class="stage-hint" id="dirHint">空格 / → 推进 · H 隐藏导播栏</span>
+      </div>
+      <div class="dir-left">
+        <button class="dir-btn on" id="btnVoiceMode" onclick="toggleAiVoice()" title="开启/关闭车机 AI 语音播报">🎙️ AI语音：开</button>
+        <button class="dir-btn" onclick="openVoiceStudio()" title="导入或现场录制自己的声音替换每页播报">🎙️ 录车主声音(7句)</button>
+        <button class="dir-btn" id="btnReplayVoice" onclick="replayCurrentVoice()" title="重听当前页语音 (R)">🔊 重听 (R)</button>
+        <button class="dir-btn on" id="btnSound" onclick="toggleSound()">🔔 提示音：开</button>
+        <button class="dir-btn" onclick="toggleCleanMode()">⛶ 沉浸录屏 (H)</button>
+      </div>
+    </div>
+    <div class="chapter-row" id="chapterRow">
+      <span style="font-size:11.5px;color:#8e97ad;margin-right:2px;">分段视频演示：</span>
+      <button class="chap-btn" data-chap="1" onclick="playChapter(1)">🎬 视频1 · 唤醒→思考→首轮结果 (01-04)</button>
+      <button class="chap-btn" data-chap="2" onclick="playChapter(2)">🎬 视频2 · 弹窗↔全画幅一整块博弈 (04-08)</button>
+      <button class="chap-btn" data-chap="3" onclick="playChapter(3)">🎬 视频3 · 取号→“是的”→电话→“是的”→成功 (08-15)</button>
+      <button class="chap-btn" data-chap="4" onclick="playChapter(4)">🎬 视频4 · 拥堵→反馈改约→15分钟后抵达 (16-19)</button>
+    </div>
+    <div class="timeline-strip" id="timelineStrip"></div>
+  </div>
+
+  <button class="restore-bar-btn" onclick="toggleCleanMode()">☰ 显示导播控制栏 (H)</button>
+  <!-- ==================== CUSTOM VOICE STUDIO MODAL ==================== -->
+  <div class="voice-modal-backdrop" id="voiceModal" onclick="if(event.target===this) closeVoiceStudio()">
+    <div class="voice-modal">
+      <div class="vm-head">
+        <div>
+          <h3>🎙️ 录制 / 导入你作为「车主」的 7 句真实人声（自动声画逐字同步 + 自动保存）</h3>
+          <p>录好上方 <strong>7 句车主台词</strong>后会自动分析语音能量曲线：<strong>你未开口前不提前出字，说到哪个字才出现哪个字</strong>，并自动保存到浏览器刷新不丢失。（第 13 页「是的」若未单独录制，将自动复用第 11 页的「是的」录音；也可点「● 录音」或「📁 上传」单独定制）。下方车机 AI 语音已调为舒缓自然语速。</p>
+        </div>
+        <button class="dir-btn" onclick="closeVoiceStudio()">✕ 关闭</button>
+      </div>
+      <div class="vm-list" id="vmList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* ===================== DATA MODEL ===================== */
+  const SIMPLE_RESTAURANTS = [
+    {
+      id: 'tujia', rank: 1, name: '土家味道', dist: '3.2公里', addr: '香山福久源',
+      thumb: './assets/thumb_tujia.png',
+      tags: ['到店约16分钟', '有停车位', '环境好']
+    },
+    {
+      id: 'qingjiang', rank: 2, name: '清江肥鱼', dist: '3.3公里', addr: '胜利四路',
+      thumb: './assets/thumb_pingan1.png',
+      tags: ['到店约20分钟', '有停车位', '特来电']
+    },
+    {
+      id: 'pingan2', rank: 3, name: '平安土菜馆（解放路店）', dist: '3.3公里', addr: '解放路步行街',
+      thumb: './assets/thumb_pingan2.png',
+      tags: ['到店约19分钟', '有停车位', '沿街']
+    }
+  ];
+
+  const COMPLEX_RESTAURANTS = [
+    {
+      id: 'shanxun', rank: 1, name: '山寻mountain seek', dist: '3.0公里', addr: '大洋晶典',
+      phone: '86+18347628812', aiRec: true,
+      thumb: './assets/thumb_shanxun.png',
+      tags: ['到店约16分钟', '有停车位', '安心吃'],
+      pin: { x: 29, y: 31 }
+    },
+    {
+      id: 'podo', rank: 2, name: 'PoDo in PoDo创意料理', dist: '3.3公里', addr: '万达广场',
+      phone: '86+18347629901', aiRec: false,
+      thumb: './assets/thumb_podo.png',
+      tags: ['到店约20分钟', '有停车位', '有宝宝椅'],
+      pin: { x: 56, y: 15 }
+    },
+    {
+      id: 'kuiyunzi', rank: 3, name: '葵雲子', dist: '3.2公里', addr: '解放路步行街',
+      phone: '86+18347626569', aiRec: false,
+      thumb: './assets/thumb_kuiyunzi.png',
+      tags: ['到店约19分钟', '有停车位', '沿街'],
+      pin: { x: 78, y: 79 }
+    }
+  ];
+
+  const WAITING_STEPS = [
+    { label: '理解家庭就餐意图与忌口偏好', sub: '正在理解家庭就餐意图与忌口偏好……' },
+    { label: '调用地图与餐饮能力检索附近评分 ≥ 4.6 餐厅', sub: '正在调用地图与餐饮能力，检索附近……' },
+    { label: '结合停车场空位与等位时间排序', sub: '正在结合停车场空位与等位时间排序……' },
+    { label: '正在生成3家推荐卡片', sub: '正在生成 3 家高分推荐卡片……' }
+  ];
+
+  const STAGES = [
+    { id: 0,  short: '待机P档',   title: '01 · 驻车待机 · 桌面地图',                 hint: '按空格或 → 唤醒语音助手',                          autoDur: 2200 },
+    { id: 1,  short: '语音小卡',  title: '02 · 用户语音唤醒 · 小胶囊态',             hint: '动态猫头鹰 + 底部冷银浮光波纹',                    autoDur: 2400 },
+    { id: 2,  short: '云端调查',  title: '03 · AI 云端数据调查 · 等待组件',          hint: '3D 呼吸灯泡置顶不裁切 + 4 步 3D 粒子球',           autoDur: 5400 },
+    { id: 3,  short: '简单原子卡', title: '04 · 简单原子能力 · 单列3家餐厅卡',        hint: '可点击展开推理摘要，按 → 进入用户追加反馈',        autoDur: 3400 },
+    { id: 4,  short: '反馈思考',  title: '05 · 用户追加反馈 · 云端弥散思考态',       hint: '“妈妈想要吃清淡的，爸爸爱吃辣的。” + 云端极光波',  autoDur: 2800 },
+    { id: 5,  short: '复杂一整块', title: '06 · 复杂原子能力 · 全画幅未选中态',       hint: '展开成“一整块” · 未标紫高亮，底部纯「开始导航」',  autoDur: 3600 },
+    { id: 6,  short: '选第三家',  title: '07 · 用户反馈“第三家还不错” · 选中葵雲子', hint: '第三家葵雲子亮起紫框 + 地图 ③ 高亮，点开始导航',   autoDur: 3200 },
+    { id: 7,  short: '驶出导航',  title: '08 · 驶出车库 (3 km/h) · 开始导航播报',    hint: '3 km/h · “开始导航。预计需要20分钟，到达约19:00。”', autoDur: 4200 },
+    { id: 8,  short: '请求取号',  title: '09 · 用户语音回复 · “能不能帮我取号？”',   hint: '3 km/h · 语音小胶囊实时转写',                      autoDur: 2400 },
+    { id: 9,  short: '取号确认',  title: '10 · 原子能力卡 · 排队取号确认',           hint: '3 km/h · 单行滚动播报排队 10 桌 + 「立即取号」',   autoDur: 3200 },
+    { id: 10, short: '答复是的',  title: '11 · 用户语音答复 · 「是的」',             hint: '3 km/h · 车主语音确认取号，声画逐字同步',          autoDur: 2000 },
+    { id: 11, short: '降级电话',  title: '12 · 城市道路 (60 km/h) · 电话预约卡',     hint: '左侧蓝色导航光带 SR · 点击「电话预约」或语音确认', autoDur: 3400 },
+    { id: 12, short: '答复预约',  title: '13 · 用户语音答复 · 「是的」',             hint: '60 km/h · 车主语音确认电话预约，声画逐字同步',     autoDur: 2000 },
+    { id: 13, short: 'AI代拨中',  title: '14 · AI 代拨电话中 (45 km/h) · 实时声纹',  hint: '45 km/h · 60fps 紫粉通话波纹 + ThinkingOrb',      autoDur: 4000 },
+    { id: 14, short: '预约成功',  title: '15 · 预约成功 (60 km/h) · 语音播报胶囊',   hint: '导航紫线严格从车标向前延伸 + 红标确认',            autoDur: 4000 },
+    { id: 15, short: '拥堵预警',  title: '16 · 突发拥堵 (60 km/h) · 单行滚动决策卡', hint: '顶部单行滚动播报 · 支持「电话修改时间 / 换一家店」', autoDur: 4200 },
+    { id: 16, short: '反馈改约',  title: '17 · 用户语音反馈 · 「电话修改时间」',     hint: '60 km/h · 车主语音确认改约，声画逐字同步',         autoDur: 2400 },
+    { id: 17, short: '已改约',    title: '18 · 已改约并播报15分钟后抵达 (60 km/h)',  hint: 'AI 播报改约至 19:40，大约 15 分钟后抵达目的地',    autoDur: 4400 },
+    { id: 18, short: '抵达寻位',  title: '19 · 抵达车库 (2 km/h) · 电梯引导胶囊',    hint: '全流程闭环完成！可点击上方 4 个视频章节分段演示',    autoDur: 5000 }
+  ];
+
+  /* ===================== SPEECH-ENERGY WORD-SYNC VOICE ENGINE (v4.2) ===================== */
+  const STAGE_AUDIO = {
+    1:  { file: "./assets/audio/s02_user.m4a",            role: "user" },
+    2:  { file: "./assets/audio/s03_ai.m4a",              role: "ai" },
+    3:  { file: "./assets/audio/s04_ai.m4a",              role: "ai" },
+    4:  { file: "./assets/audio/s05_user.m4a",            role: "user" },
+    5:  { file: "./assets/audio/s06_ai.m4a",              role: "ai" },
+    6:  { file: "./assets/audio/s07_user.m4a",            role: "user" },
+    7:  { file: "./assets/audio/s08_ai.m4a",              role: "ai" },
+    8:  { file: "./assets/audio/s09_user.m4a",            role: "user" },
+    9:  { file: "./assets/audio/s10_ai.m4a",              role: "ai" },
+    10: { file: "./assets/audio/s11_user_yes.m4a",        role: "user" },
+    11: { file: "./assets/audio/s11_ai.m4a",              role: "ai" },
+    12: { file: "./assets/audio/s13_user_yes_phone.m4a",  role: "user" },
+    13: { file: "./assets/audio/s12_ai.m4a",              role: "ai", ringAfter: true },
+    14: { file: "./assets/audio/s13_ai.m4a",              role: "ai" },
+    15: { file: "./assets/audio/s14_ai.m4a",              role: "ai" },
+    16: { file: "./assets/audio/s16_user_reschedule.m4a", role: "user" },
+    17: { file: "./assets/audio/s14_confirm_ai.m4a",      role: "ai" },
+    18: { file: "./assets/audio/s15_ai.m4a",              role: "ai" }
+  };
+
+  const VOICE_SCRIPT_LIST = [
+    { key: "s02_user",            role: "user", file: "./assets/audio/s02_user.m4a",            stage: "02 语音唤醒", text: "要带爸妈去吃饭，有没有什么推荐？" },
+    { key: "s05_user",            role: "user", file: "./assets/audio/s05_user.m4a",            stage: "05 追加反馈", text: "妈妈想要吃清淡的，爸爸爱吃辣的。" },
+    { key: "s07_user",            role: "user", file: "./assets/audio/s07_user.m4a",            stage: "07 选中三家", text: "第三家还不错" },
+    { key: "s09_user",            role: "user", file: "./assets/audio/s09_user.m4a",            stage: "09 请求取号", text: "能不能帮我取号？" },
+    { key: "s11_user_yes",        role: "user", file: "./assets/audio/s11_user_yes.m4a",        stage: "11 答复是的", text: "是的" },
+    { key: "s13_user_yes_phone",  role: "user", file: "./assets/audio/s13_user_yes_phone.m4a",  stage: "13 答复预约", text: "是的（未单独录制时自动复用第11页）" },
+    { key: "s16_user_reschedule", role: "user", file: "./assets/audio/s16_user_reschedule.m4a", stage: "17 反馈改约", text: "电话修改时间" },
+    { key: "s03_ai",         role: "ai",   file: "./assets/audio/s03_ai.m4a",         stage: "03 云端调查", text: "好的，正在为您调用地图与餐饮能力，检索附近适合家庭聚餐的高分餐厅。" },
+    { key: "s04_ai",         role: "ai",   file: "./assets/audio/s04_ai.m4a",         stage: "04 简单原子卡", text: "为您找到三家环境安静、方便停车的餐厅：土家味道、清江肥鱼，和平安土菜馆。" },
+    { key: "s06_ai",         role: "ai",   file: "./assets/audio/s06_ai.m4a",         stage: "06 复杂一整块", text: "明白，已为您重新筛选兼顾清淡与辣味的三家餐厅：山寻、PoDo创意料理和葵云子。" },
+    { key: "s08_ai",         role: "ai",   file: "./assets/audio/s08_ai.m4a",         stage: "08 驶出导航", text: "好的，开始导航。预计需要20分钟，到达时间约为19点。" },
+    { key: "s10_ai",         role: "ai",   file: "./assets/audio/s10_ai.m4a",         stage: "10 取号确认", text: "预计20分钟到达。前方排队10桌，大于30分钟，需要现在取号吗？" },
+    { key: "s11_ai",         role: "ai",   file: "./assets/audio/s11_ai.m4a",         stage: "12 降级电话", text: "当前该店未上线线上取号功能，您可以选择线下取号或者电话预约。需要帮您电话预约吗？" },
+    { key: "s12_ai",         role: "ai",   file: "./assets/audio/s12_ai.m4a",         stage: "14 AI代拨中", text: "好的，正在电话帮您联系商家确认，结果和明细将会在沟通完之后通知您。" },
+    { key: "s13_ai",         role: "ai",   file: "./assets/audio/s13_ai.m4a",         stage: "15 预约成功", text: "已经成功帮您预约19点20分的葵云子，三人座。还有什么需要帮助的吗？" },
+    { key: "s14_ai",         role: "ai",   file: "./assets/audio/s14_ai.m4a",         stage: "16 拥堵预警", text: "前方拥堵，预计到达餐厅将延迟20分钟，大约19点35分到达目的地，需要帮您电话修改时间，还是换一家店？" },
+    { key: "s14_confirm_ai", role: "ai",   file: "./assets/audio/s14_confirm_ai.m4a", stage: "18 已改约",   text: "好的，已致电葵云子，将您的三人座预约改至19点40分。大约15分钟后抵达目的地。" },
+    { key: "s15_ai",         role: "ai",   file: "./assets/audio/s15_ai.m4a",         stage: "19 抵达寻位", text: "已到达目的地。葵云子位于解放路步行街，推荐B02号车位，最近的电梯在右手方向。" }
+  ];
+
+  const AUDIO_POOL = {};
+  function resolveAudioKey(file) {
+    if (!file) return null;
+    if (AUDIO_POOL[file]) return file;
+    // Page 13 "是的" seamlessly reuses Page 11's already-recorded "是的" unless user records a separate one!
+    if (file === "./assets/audio/s13_user_yes_phone.m4a" && AUDIO_POOL["./assets/audio/s11_user_yes.m4a"]) {
+      return "./assets/audio/s11_user_yes.m4a";
+    }
+    return null;
+  }
+  const SPEECH_ENVELOPES = {}; // file -> { hopSec, cum: Float32Array, inst: Float32Array, startSec, endSec, duration }
+  const customVoiceUrls = {};
+  let aiVoiceEnabled = true;
+  let activeAudioEl = null;
+  let activeAudioFile = null;
+  let isVoiceSpeaking = false;
+  let liveVoiceLevel = 0; // 0..1 instantaneous speech energy for liquid wave reactivity
+  let stage05ThinkingActive = false; // True ONLY AFTER user finishes speaking on Page 05!
+  let ringbackTimer = null;
+
+  // Preload AI clips into memory
+  Object.values(STAGE_AUDIO).forEach(m => {
+    if (m.role === "ai") {
+      const a = new Audio(m.file);
+      a.preload = "auto";
+      a.load();
+      AUDIO_POOL[m.file] = a;
+    }
+  });
+
+  // ---- Real-Time Audio Waveform Speech-Energy Analyzer (exact speech start + pause-aware syllable sync!) ----
+  async function analyzeBlobSpeechEnvelope(fileKey, blob) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const arrBuf = await blob.arrayBuffer();
+      const decCtx = new AC();
+      const audioBuf = await decCtx.decodeAudioData(arrBuf.slice(0));
+      const ch = audioBuf.getChannelData(0);
+      const sr = audioBuf.sampleRate;
+      const hopSec = 0.02; // 20ms precision resolution
+      const hop = Math.max(1, Math.floor(sr * hopSec));
+      const frames = Math.max(1, Math.floor(ch.length / hop));
+      const rms = new Float32Array(frames);
+
+      for (let f = 0; f < frames; f++) {
+        let sum = 0;
+        const start = f * hop;
+        const end = Math.min(ch.length, start + hop);
+        for (let i = start; i < end; i++) sum += ch[i] * ch[i];
+        rms[f] = Math.sqrt(sum / Math.max(1, end - start));
+      }
+
+      // Robust dynamic noise-floor + speech activity detection
+      const sorted = Array.from(rms).sort((a, b) => a - b);
+      const noiseFloor = sorted[Math.floor(sorted.length * 0.20)] || 0.002;
+      const peakRms = sorted[Math.floor(sorted.length * 0.98)] || 0.08;
+      const thresh = Math.max(0.012, noiseFloor + (peakRms - noiseFloor) * 0.14);
+
+      const inst = new Float32Array(frames);
+      const cum = new Float32Array(frames);
+      let total = 0;
+      let firstActive = -1;
+      let lastActive = frames - 1;
+
+      for (let f = 0; f < frames; f++) {
+        const excess = Math.max(0, rms[f] - thresh);
+        // Require 2 adjacent active frames or strong onset to ignore mic clicks
+        const prev = f > 0 ? Math.max(0, rms[f - 1] - thresh) : 0;
+        const next = f + 1 < frames ? Math.max(0, rms[f + 1] - thresh) : 0;
+        const active = (excess > 0 && (prev > 0 || next > 0 || excess > (peakRms - thresh) * 0.25)) ? excess : 0;
+        if (active > 0) {
+          if (firstActive < 0) firstActive = f;
+          lastActive = f;
+        }
+        inst[f] = Math.min(1, active / Math.max(0.02, peakRms - thresh));
+        // Power 0.72 compresses loud vs soft syllables so every spoken character gets balanced time weight!
+        total += active > 0 ? Math.pow(active, 0.72) : 0;
+        cum[f] = total;
+      }
+
+      if (total > 1e-6) {
+        for (let f = 0; f < frames; f++) cum[f] /= total;
+      } else {
+        for (let f = 0; f < frames; f++) cum[f] = f / Math.max(1, frames - 1);
+        firstActive = 0;
+      }
+
+      SPEECH_ENVELOPES[fileKey] = {
+        hopSec,
+        cum,
+        inst,
+        startSec: Math.max(0, (firstActive >= 0 ? firstActive : 0) * hopSec),
+        endSec: (lastActive + 1) * hopSec,
+        duration: audioBuf.duration
+      };
+      try { decCtx.close(); } catch (_) {}
+    } catch (_) {}
+  }
+
+  function sampleEnvelope(env, timeSec) {
+    if (!env || !env.cum || env.cum.length === 0) return { prog: 0, inst: 0 };
+    const idx = Math.floor(timeSec / env.hopSec);
+    if (idx < 0) return { prog: 0, inst: 0 };
+    if (idx >= env.cum.length) return { prog: 1, inst: 0 };
+    return { prog: env.cum[idx], inst: env.inst[idx] };
+  }
+
+  // ---- IndexedDB Persistence so User Recordings Survive Page Refresh! ----
+  function openVoiceDB() {
+    return new Promise((resolve, reject) => {
+      try {
+        const req = indexedDB.open("hmi_cockpit_user_voices_v1", 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("clips")) db.createObjectStore("clips");
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = () => reject();
+      } catch (_) { reject(); }
+    });
+  }
+  async function saveVoiceToDB(fileKey, blob) {
+    try {
+      const db = await openVoiceDB();
+      const tx = db.transaction("clips", "readwrite");
+      tx.objectStore("clips").put(blob, fileKey);
+    } catch (_) {}
+  }
+  async function deleteVoiceFromDB(fileKey) {
+    try {
+      const db = await openVoiceDB();
+      const tx = db.transaction("clips", "readwrite");
+      tx.objectStore("clips").delete(fileKey);
+    } catch (_) {}
+  }
+  async function loadSavedVoicesFromDB() {
+    try {
+      const db = await openVoiceDB();
+      const tx = db.transaction("clips", "readonly");
+      const store = tx.objectStore("clips");
+      const req = store.openCursor();
+      req.onsuccess = async e => {
+        const cursor = e.target.result;
+        if (cursor) {
+          const fileKey = cursor.key;
+          const blob = cursor.value;
+          if (blob instanceof Blob) {
+            const url = URL.createObjectURL(blob);
+            customVoiceUrls[fileKey] = url;
+            const a = new Audio(url);
+            a.preload = "auto";
+            AUDIO_POOL[fileKey] = a;
+            await analyzeBlobSpeechEnvelope(fileKey, blob);
+          }
+          cursor.continue();
+        }
+      };
+    } catch (_) {}
+  }
+  loadSavedVoicesFromDB();
+
+  function playPhoneRingback() {
+    if (!soundEnabled && !aiVoiceEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(450, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.022, now + 0.04);
+      g.gain.setValueAtTime(0.022, now + 0.92);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 1.05);
+    } catch (_) {}
+  }
+
+  function stopVoiceBroadcast() {
+    clearInterval(ringbackTimer);
+    if (activeAudioEl) {
+      try {
+        activeAudioEl.onended = null;
+        activeAudioEl.onerror = null;
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+      } catch (_) {}
+      activeAudioEl = null;
+    }
+    activeAudioFile = null;
+    isVoiceSpeaking = false;
+    liveVoiceLevel = 0;
+    const btn = document.getElementById("btnReplayVoice");
+    if (btn) btn.classList.remove("on");
+  }
+
+  function playStageClip(file, role, onDone, ringAfter = false) {
+    stopVoiceBroadcast();
+    if (!aiVoiceEnabled && role === "ai") { if (onDone) onDone(false); return; }
+    // For user stages: only play if user has recorded/uploaded a custom clip (or a local file exists)
+    const el = AUDIO_POOL[file];
+    if (!el) {
+      if (onDone) onDone(false);
+      return;
+    }
+    try {
+      activeAudioEl = el;
+      activeAudioFile = file;
+      el.currentTime = 0;
+      el.playbackRate = 1.0; // 1.0x natural original speed
+      isVoiceSpeaking = true;
+      const btn = document.getElementById("btnReplayVoice");
+      if (btn) btn.classList.add("on");
+
+      el.onended = () => {
+        isVoiceSpeaking = false;
+        liveVoiceLevel = 0;
+        if (btn) btn.classList.remove("on");
+        if (ringAfter && currentStage === 13) {
+          playPhoneRingback();
+          ringbackTimer = setInterval(() => {
+            if (currentStage === 13) playPhoneRingback();
+            else clearInterval(ringbackTimer);
+          }, 3200);
+          if (onDone) setTimeout(() => onDone(true), 1800);
+        } else {
+          if (onDone) onDone(true);
+        }
+      };
+      el.onerror = () => {
+        isVoiceSpeaking = false;
+        liveVoiceLevel = 0;
+        if (btn) btn.classList.remove("on");
+        if (onDone) onDone(false);
+      };
+      const p = el.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          isVoiceSpeaking = false;
+          liveVoiceLevel = 0;
+          if (btn) btn.classList.remove("on");
+          if (onDone) onDone(false);
+        });
+      }
+    } catch (_) {
+      isVoiceSpeaking = false;
+      liveVoiceLevel = 0;
+      if (onDone) onDone(false);
+    }
+  }
+
+  window.toggleAiVoice = function() {
+    aiVoiceEnabled = !aiVoiceEnabled;
+    const btn = document.getElementById("btnVoiceMode");
+    if (btn) {
+      btn.textContent = aiVoiceEnabled ? "🎙️ AI语音：开" : "🔇 AI语音：关";
+      btn.classList.toggle("on", aiVoiceEnabled);
+    }
+    if (!aiVoiceEnabled) {
+      stopVoiceBroadcast();
+      showToast("车机 AI 语音播报已关闭");
+    } else {
+      showToast("车机 AI 语音播报已开启");
+      replayCurrentVoice();
+    }
+  };
+
+  window.replayCurrentVoice = function() {
+    const meta = STAGE_AUDIO[currentStage];
+    if (!meta) {
+      showToast("当前待机页面无语音");
+      return;
+    }
+    if (meta.role === "user" && !resolveAudioKey(meta.file)) {
+      showToast("请先点「🎙️ 录车主声音(7句)」录制或上传这句车主语音");
+      return;
+    }
+    // Re-trigger stage so voice + word-by-word ASR sync restart cleanly together!
+    goStage(currentStage);
+  };
+
+  let activeRecorder = null;
+  let activeRecKey = null;
+
+  function renderVoiceRow(item) {
+    const isCustom = Boolean(customVoiceUrls[item.file]);
+    const isRec = activeRecKey === item.key;
+    const env = SPEECH_ENVELOPES[item.file];
+    const syncTag = env ? ` · 声画已同步 (${env.startSec.toFixed(1)}s开口)` : "";
+    return `
+      <div class="vm-row ${isCustom ? "custom" : ""}">
+        <div>
+          <div class="vm-tag">${item.stage}${isCustom ? " ✓" : ""}</div>
+          <div class="vm-file">${item.key}.m4a</div>
+        </div>
+        <div class="vm-script">${item.text}<span style="color:#a78bfa;font-size:11px;">${syncTag}</span></div>
+        <div class="vm-actions">
+          <button class="vm-btn" onclick="previewStudioVoice('${item.file}','${item.role}')">▶ 试听</button>
+          <label class="vm-btn" style="cursor:pointer;">
+            📁 上传
+            <input type="file" accept="audio/*" style="display:none" onchange="uploadCustomVoice('${item.file}', this)" />
+          </label>
+          <button class="vm-btn rec ${isRec ? "recording" : ""}" onclick="toggleMicRecord('${item.key}', '${item.file}')">${isRec ? "⏹ 停止" : "● 录音"}</button>
+          ${isCustom ? `<button class="vm-btn" onclick="clearCustomVoice('${item.file}','${item.role}')" title="清除这条录音">✕</button>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderVoiceStudioList() {
+    const list = document.getElementById("vmList");
+    if (!list) return;
+    const userItems = VOICE_SCRIPT_LIST.filter(x => x.role === "user");
+    const aiItems = VOICE_SCRIPT_LIST.filter(x => x.role === "ai");
+    list.innerHTML = `
+      <div style="font-size:12.5px;font-weight:600;color:#c4b5fd;padding:4px 4px 2px;">👤 车主真人台词（共 7 句 · 自动分析发声时刻，未开口不出字，说到哪字出哪字）</div>
+      ${userItems.map(renderVoiceRow).join("")}
+      <div style="font-size:12.5px;font-weight:600;color:#93c5fd;padding:12px 4px 2px;">🤖 车机 AI 语音播报（已调为舒缓自然女声，也可按需替换）</div>
+      ${aiItems.map(renderVoiceRow).join("")}
+    `;
+  }
+
+  window.openVoiceStudio = function() {
+    stopVoiceBroadcast();
+    renderVoiceStudioList();
+    document.getElementById("voiceModal").classList.add("open");
+  };
+  window.closeVoiceStudio = function() {
+    if (activeRecorder && activeRecorder.state === "recording") activeRecorder.stop();
+    document.getElementById("voiceModal").classList.remove("open");
+  };
+  window.previewStudioVoice = function(file, role) {
+    const resolved = resolveAudioKey(file);
+    if (!resolved) { showToast("该句尚未录制，请先点「● 录音」或「📁 上传」"); return; }
+    playStageClip(resolved, role, null, false);
+  };
+  window.clearCustomVoice = async function(file, role) {
+    delete customVoiceUrls[file];
+    delete SPEECH_ENVELOPES[file];
+    await deleteVoiceFromDB(file);
+    if (role === "user") {
+      delete AUDIO_POOL[file];
+    } else {
+      const a = new Audio(file); a.preload = "auto"; AUDIO_POOL[file] = a;
+    }
+    renderVoiceStudioList();
+    showToast("已清除自定义录音");
+  };
+  window.uploadCustomVoice = async function(file, input) {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    customVoiceUrls[file] = url;
+    const a = new Audio(url);
+    a.preload = "auto";
+    AUDIO_POOL[file] = a;
+    await saveVoiceToDB(file, f);
+    await analyzeBlobSpeechEnvelope(file, f);
+    renderVoiceStudioList();
+    showToast("已导入并完成声画逐字对齐（已自动保存）！");
+    playStageClip(file, "user", null, false);
+  };
+  window.toggleMicRecord = async function(key, file) {
+    if (activeRecorder && activeRecorder.state === "recording") {
+      activeRecorder.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      const rec = new MediaRecorder(stream);
+      activeRecorder = rec;
+      activeRecKey = key;
+      rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        const url = URL.createObjectURL(blob);
+        customVoiceUrls[file] = url;
+        const a = new Audio(url);
+        a.preload = "auto";
+        AUDIO_POOL[file] = a;
+        activeRecorder = null;
+        activeRecKey = null;
+        await saveVoiceToDB(file, blob);
+        await analyzeBlobSpeechEnvelope(file, blob);
+        renderVoiceStudioList();
+        showToast("录音已自动保存并完成「说到哪字出哪字」声画同步！");
+        playStageClip(file, "user", null, false);
+      };
+      rec.start();
+      renderVoiceStudioList();
+    } catch (err) {
+      showToast("未获取到麦克风权限，可用手机/电脑录完后点「📁 上传」");
+    }
+  };
+
+  /* Exact navigation route waypoints (from parking exit -> turn -> straight Dongzhan Rd -> destination) */
+  const ROUTE_POINTS = [
+    { x: 394, y: 786 }, // idx 0: Stage 08 (东站路南段起点，正压在道路中心)
+    { x: 397, y: 734 }, // idx 1: Stage 09 (东站路 · 谷小满旁)
+    { x: 400, y: 680 }, // idx 2: Stage 10 (东站路中下段)
+    { x: 404, y: 622 }, // idx 3: Stage 11 (东站路中段)
+    { x: 408, y: 560 }, // idx 4: Stage 12 (东站路中段)
+    { x: 413, y: 492 }, // idx 5: Stage 13 (东站路中上段)
+    { x: 419, y: 432 }, // idx 6: Stage 14 (东站路 · 拥堵段起点)
+    { x: 428, y: 370 }, // idx 7: 东站路上段
+    { x: 441, y: 304 }, // idx 8: 东站路左转路口
+    { x: 368, y: 292 }  // idx 9: Stage 15 目的地
+  ];
+
+  /* Build SVG path strictly from waypoint startIdx forward to Destination — ZERO route behind the blue puck! */
+  function buildForwardRoutePath(startIdx) {
+    const pts = ROUTE_POINTS.slice(startIdx);
+    if (pts.length < 2) return '';
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 1; i < pts.length; i++) {
+      d += ` L ${pts[i].x} ${pts[i].y}`;
+    }
+    return d;
+  }
+
+  /* ===================== STATE ===================== */
+  let currentStage = 0;
+  let selectedComplexIdx = -1; // -1 = none selected (Stage 06), 2 = 葵雲子 (Stage 07+)
+  let autoPlay = false;
+  let autoTimer = null;
+  let activeChapter = null; // { id, start, end }
+  const CHAPTERS = {
+    1: { id: 1, start: 0,  end: 3  }, // 01 -> 04
+    2: { id: 2, start: 3,  end: 7  }, // 04 -> 08
+    3: { id: 3, start: 7,  end: 14 }, // 08 -> 10(问取号) -> 11(是的) -> 12(降级电话) -> 13(是的) -> 14(代拨) -> 15(预约成功)
+    4: { id: 4, start: 15, end: 18 }  // 16(拥堵预警) -> 17(反馈改约) -> 18(已改约·大约15分钟后抵达) -> 19(抵达寻位)
+  };
+  let stageEnterTime = performance.now();
+  let soundEnabled = true;
+  let audioCtx = null;
+  let tempL = 20.0, tempR = 20.0;
+  let currentSpeed = 0;
+  let targetSpeed = 0;
+  let callSeconds = 0;
+  let callInterval = null;
+  let toastTimer = null;
+
+  /* ===================== DOM REFS ===================== */
+  const viewportRoot = document.getElementById('viewportRoot');
+  const stageShell = document.getElementById('stageShell');
+  const cockpitScaler = document.getElementById('cockpitScaler');
+  const gearStrip = document.getElementById('gearStrip');
+  const srParked = document.getElementById('srParked');
+  const srParking = document.getElementById('srParking');
+  const srHighway = document.getElementById('srHighway');
+  const srSpeedHud = document.getElementById('srSpeedHud');
+  const srSpeedVal = document.getElementById('srSpeedVal');
+  const mapPoi = document.getElementById('mapPoi');
+  const mapSvgLayer = document.getElementById('mapSvgLayer');
+  const routeGlow = document.getElementById('routeGlow');
+  const routeCore = document.getElementById('routeCore');
+  const routeFlow = document.getElementById('routeFlow');
+  const routeJam = document.getElementById('routeJam');
+  const mainPin1 = document.getElementById('mainPin1');
+  const mainPin2 = document.getElementById('mainPin2');
+  const mainPin3 = document.getElementById('mainPin3');
+  const destPin = document.getElementById('destPin');
+  const destPinFill = document.getElementById('destPinFill');
+  const navPuck = document.getElementById('navPuck');
+  const mapControls = document.getElementById('mapControls');
+  const idleSearchPanel = document.getElementById('idleSearchPanel');
+
+  const aiCard = document.getElementById('aiCard');
+  const borderBeam = document.getElementById('borderBeam');
+  const bezelWarm = document.getElementById('bezelWarm');
+  const owlRig = document.getElementById('owlRig');
+  const owlBodyWrap = document.getElementById('owlBodyWrap');
+  const owlSpeakHalo = document.getElementById('owlSpeakHalo');
+  const owlEarGlint = document.getElementById('owlEarGlint');
+  const lidL = document.getElementById('lidL');
+  const lidR = document.getElementById('lidR');
+  const bulbStage = document.getElementById('bulbStage');
+  const bulbRig = document.getElementById('bulbRig');
+  const bulbHalo = document.getElementById('bulbHalo');
+  const bulbDim = document.getElementById('bulbDim');
+  const bulbBright = document.getElementById('bulbBright');
+  const sparkles = [0,1,2,3].map(i => document.getElementById('sp'+i));
+
+  const auroraCanvas = document.getElementById('auroraCanvas');
+  const voiceWaveCanvas = document.getElementById('voiceWaveCanvas');
+  const aiHeader = document.getElementById('aiHeader');
+  const transcriptViewport = document.getElementById('transcriptViewport');
+  const transcriptTrack = document.getElementById('transcriptTrack');
+  const aiBody = document.getElementById('aiBody');
+  const cockpitToast = document.getElementById('cockpitToast');
+
+  const timelineStrip = document.getElementById('timelineStrip');
+  const dirBadge = document.getElementById('dirBadge');
+  const dirTitle = document.getElementById('dirTitle');
+  const dirHint = document.getElementById('dirHint');
+  const btnAutoPlay = document.getElementById('btnAutoPlay');
+  const btnSound = document.getElementById('btnSound');
+
+  /* ===================== RESPONSIVE SCALING ===================== */
+  function fitCockpit() {
+    const rect = stageShell.getBoundingClientRect();
+    const scale = Math.min(rect.width / 1920, rect.height / 1080);
+    cockpitScaler.style.transform = `translate(-50%, -50%) scale(${Math.max(0.25, scale).toFixed(4)})`;
+  }
+  window.addEventListener('resize', fitCockpit);
+
+  /* ===================== SYNTHETIC WEB AUDIO CHIME ===================== */
+  function playChime(type = 'ai') {
+    if (!soundEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const freqs = type === 'user' ? [880, 1320] : type === 'confirm' ? [784, 1046.5, 1318.5] : [1174.66, 1760];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.045);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.045);
+        g.gain.exponentialRampToValueAtTime(0.035 / (idx + 1), now + idx * 0.045 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.34);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now + idx * 0.045);
+        osc.stop(now + idx * 0.045 + 0.38);
+      });
+    } catch (_) {}
+  }
+
+  /* ===================== BUILD DIRECTOR TIMELINE ===================== */
+  STAGES.forEach((st, idx) => {
+    const b = document.createElement('button');
+    b.className = 'tl-node';
+    b.innerHTML = `<span class="tl-num">${String(idx+1).padStart(2,'0')}</span><span>${st.short}</span>`;
+    b.title = st.title;
+    b.onclick = () => {
+      stopAutoPlay();
+      goStage(idx);
+    };
+    timelineStrip.appendChild(b);
+  });
+
+  /* ===================== MATH & 100% COMPATIBLE CANVAS HELPERS ===================== */
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  /* Safari-safe rounded pill bar helper (NEVER uses ctx.roundRect!) */
+  function fillRoundedBar(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.arcTo(x + w, y, x + w, y + rad, rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+    ctx.lineTo(x + rad, y + h);
+    ctx.arcTo(x, y + h, x, y + h - rad, rad);
+    ctx.lineTo(x, y + rad);
+    ctx.arcTo(x, y, x + rad, y, rad);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeSpherePoints(count, seed) {
+    const rnd = mulberry32(seed);
+    const pts = [];
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (i / (count - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = golden * i;
+      const radScale = 0.92 + 0.08 * rnd();
+      const x = Math.cos(theta) * r + (rnd() - 0.5) * 0.14;
+      const yy = y + (rnd() - 0.5) * 0.14;
+      const z = Math.sin(theta) * r + (rnd() - 0.5) * 0.14;
+      const len = Math.hypot(x, yy, z) || 1;
+      pts.push({ bx: (x/len)*radScale, by: (yy/len)*radScale, bz: (z/len)*radScale, sizeW: 0.48 + 0.85 * Math.pow(rnd(), 1.5), phase: rnd()*Math.PI*2 });
+    }
+    return pts;
+  }
+  function rot3D(x, y, z, rx, ry, rz = 0) {
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+    const cz = Math.cos(rz), sz = Math.sin(rz);
+    return { x: x1 * cz - y2 * sz, y: x1 * sz + y2 * cz, z: z2 };
+  }
+  const ORB_SPHERES = [0,1,2,3,4].map(i => makeSpherePoints(26, 901 + i));
+
+  function drawThinkingOrb(canvas, idx, tSec, state) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const size = 26, dpr = 2;
+    if (canvas.width !== size * dpr) { canvas.width = size * dpr; canvas.height = size * dpr; }
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, size, size);
+    const cx = 13, cy = 13, R = 9.0, persp = 3.2;
+    const pts = ORB_SPHERES[idx % ORB_SPHERES.length];
+
+    if (state === 'done') {
+      const breathe = 0.5 + 0.5 * Math.sin(tSec * 2.1 + idx * 0.7);
+      const outerG = ctx.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 1.25);
+      outerG.addColorStop(0, 'rgba(24,26,34,0.92)');
+      outerG.addColorStop(0.5, 'rgba(130,138,164,0.45)');
+      outerG.addColorStop(0.74, `rgba(248,250,255,${(0.92 + 0.08 * breathe).toFixed(3)})`);
+      outerG.addColorStop(1, 'rgba(180,192,240,0)');
+      ctx.fillStyle = outerG;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(22,24,32,0.95)';
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.54, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    const isAct = state === 'active';
+    const ph = tSec * (isAct ? 3.1 : 0.95) + idx * 1.1;
+    const nodes = pts.map(p => {
+      const drift = (isAct ? 0.06 : 0.03) * Math.sin(ph * 2 + p.phase);
+      const r = rot3D(p.bx*(1+drift), p.by*(1+drift), p.bz*(1+drift), 0.25*Math.sin(ph)+0.18, ph, 0.1*Math.cos(ph));
+      const wave = Math.sin(ph * 2.5 - r.x * 2.4 + r.y * 1.5);
+      const glow = isAct ? smoothstep(0.45, 1, wave) * 0.9 : 0.15 * (0.5 + 0.5 * wave);
+      const sc = persp / (persp - r.z);
+      const d01 = clamp((r.z + 1.05) / 2.1, 0, 1);
+      return { x: r.x, y: r.y, z: r.z, sx: cx + r.x * R * sc, sy: cy + r.y * R * sc, d01, glow, rad: (isAct ? 1.18 : 0.9) * p.sizeW * (0.48 + 0.58 * d01) * (1 + glow * 0.35) };
+    });
+
+    if (isAct) {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+          if (d < 0.86) {
+            const al = (1 - d / 0.86) * (0.24 + 0.38 * (a.d01 + b.d01)) * 0.38;
+            ctx.strokeStyle = `rgba(196,206,255,${al.toFixed(3)})`;
+            ctx.lineWidth = 0.55;
+            ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+          }
+        }
+      }
+    }
+    nodes.sort((a, b) => a.z - b.z);
+    for (const n of nodes) {
+      const al = clamp((isAct ? 0.36 + 0.64 * n.d01 : 0.2 + 0.55 * n.d01) + n.glow * 0.38, 0, 1);
+      ctx.fillStyle = `rgba(${Math.round(lerp(218, 255, n.glow))},${Math.round(lerp(224, 255, n.glow))},255,${al.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(n.sx, n.sy, n.rad, 0, Math.PI * 2); ctx.fill();
+    }
+    if (isAct) {
+      const pulse = 0.5 + 0.5 * Math.sin(tSec * 4);
+      ctx.strokeStyle = `rgba(180,194,255,${(0.24 + 0.24 * pulse).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, R + 1.2, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ===================== AURORA & LIQUID VOICE WAVE RENDERERS ===================== */
+  const AURORA_PLUMES = [
+    { baseX: 0.14, rx: 122, ry: 122, color: [94, 92, 230], alpha: 0.46, ampX: 40, freq: 1, phase: 0.2 },
+    { baseX: 0.28, rx: 132, ry: 142, color: [100, 157, 255], alpha: 0.58, ampX: 54, freq: 2, phase: 1.1 },
+    { baseX: 0.45, rx: 148, ry: 158, color: [139, 92, 246], alpha: 0.70, ampX: 62, freq: 1, phase: 2.3 },
+    { baseX: 0.62, rx: 138, ry: 148, color: [123, 100, 255], alpha: 0.64, ampX: 56, freq: 2, phase: 3.4 },
+    { baseX: 0.78, rx: 126, ry: 130, color: [110, 86, 207], alpha: 0.50, ampX: 44, freq: 1, phase: 4.6 },
+    { baseX: 0.90, rx: 112, ry: 112, color: [94, 92, 230], alpha: 0.38, ampX: 34, freq: 2, phase: 5.3 },
+  ];
+
+  function drawTopAurora(tSec, litAmt, warmMode) {
+    const ctx = auroraCanvas.getContext('2d');
+    if (!ctx) return;
+    const cardW = 610, cardH = 380;
+    ctx.save();
+    ctx.scale(2, 2);
+    ctx.clearRect(0, 0, cardW, cardH);
+    ctx.globalCompositeOperation = 'screen';
+    const w = tSec * 0.68;
+
+    for (let i = 0; i < AURORA_PLUMES.length; i++) {
+      const p = AURORA_PLUMES[i];
+      const waveX = Math.sin(w * p.freq + p.phase) * p.ampX + Math.cos(w * 3 + i * 1.3) * 14;
+      const cx = cardW * p.baseX + waveX;
+      const cy = 6 + 6 * Math.sin(w * 2 + p.phase);
+      const rx = p.rx * (0.94 + 0.1 * Math.cos(w * 2 + p.phase));
+      const ry = p.ry * (1 + 0.18 * Math.sin(w * 2 + p.phase * 1.4));
+      const al = p.alpha * (0.84 + 0.18 * Math.sin(w * 2 + p.phase));
+      const col = warmMode && i % 2 === 1 ? [232, 121, 249] : p.color;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${clamp(al, 0, 0.92).toFixed(3)})`);
+      g.addColorStop(0.45, `rgba(${col[0]},${col[1]},${col[2]},${(al*0.42).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    if (litAmt > 0.02) {
+      const warmP = 0.16 * litAmt;
+      ctx.save();
+      ctx.translate(92, 10);
+      ctx.scale(210, 130);
+      const wg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      wg.addColorStop(0, `rgba(255,214,114,${warmP.toFixed(3)})`);
+      wg.addColorStop(0.45, `rgba(255,192,82,${(warmP*0.45).toFixed(3)})`);
+      wg.addColorStop(1, 'rgba(255,178,60,0)');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.globalCompositeOperation = 'destination-in';
+    const fade = ctx.createLinearGradient(0, 0, 0, cardH * 0.72);
+    fade.addColorStop(0, 'rgba(255,255,255,1)');
+    fade.addColorStop(0.48, 'rgba(255,255,255,0.68)');
+    fade.addColorStop(0.84, 'rgba(255,255,255,0.12)');
+    fade.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, cardW, cardH);
+
+    ctx.globalCompositeOperation = 'source-over';
+    const crestX = cardW * (0.5 + 0.24 * Math.sin(w * 2 - 0.5));
+    const lineGrad = ctx.createLinearGradient(24, 0, cardW - 24, 0);
+    lineGrad.addColorStop(0, 'rgba(123,100,255,0)');
+    lineGrad.addColorStop(0.22, 'rgba(100,157,255,0.92)');
+    lineGrad.addColorStop(0.5, 'rgba(139,92,246,1)');
+    lineGrad.addColorStop(0.78, 'rgba(110,86,207,0.9)');
+    lineGrad.addColorStop(1, 'rgba(94,92,230,0)');
+    ctx.strokeStyle = lineGrad;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(24, 1.4); ctx.lineTo(cardW - 24, 1.4); ctx.stroke();
+
+    const specGrad = ctx.createLinearGradient(crestX - 95, 0, crestX + 95, 0);
+    specGrad.addColorStop(0, 'rgba(221,214,254,0)');
+    specGrad.addColorStop(0.5, 'rgba(255,255,255,0.98)');
+    specGrad.addColorStop(1, 'rgba(221,214,254,0)');
+    ctx.strokeStyle = specGrad;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(Math.max(24, crestX - 95), 1.4); ctx.lineTo(Math.min(cardW - 24, crestX + 95), 1.4); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawVoiceLiquidWave(tSec, variant) {
+    const ctx = voiceWaveCanvas.getContext('2d');
+    if (!ctx) return;
+    const W = 582, H = 80;
+    ctx.save();
+    ctx.scale(2, 2);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'screen';
+
+    const hasRealEnv = Boolean(activeAudioFile && SPEECH_ENVELOPES[activeAudioFile] && isVoiceSpeaking);
+    const cadence = hasRealEnv ? (0.14 + 0.96 * liveVoiceLevel) : (0.56 + 0.24 * Math.sin(tSec * 5.2) + 0.14 * Math.sin(tSec * 8.4 + 1.1) + 0.08 * Math.cos(tSec * 3.1));
+    const layers = variant === 'user'
+      ? [
+          { col: 'rgba(198,214,242,0.28)', baseH: 18, amp: 14 * cadence, freq: 1.4, spd: 3.1, ph: 0.4 },
+          { col: 'rgba(232,240,255,0.34)', baseH: 13, amp: 12 * cadence, freq: 2.2, spd: -4.2, ph: 1.9 },
+          { col: 'rgba(155,182,235,0.22)', baseH: 22, amp: 10 * cadence, freq: 1.1, spd: 2.3, ph: 3.2 },
+        ]
+      : [
+          { col: 'rgba(42,202,226,0.36)',  baseH: 20, amp: 16 * cadence, freq: 1.4, spd: 3.4, ph: 0.3 },
+          { col: 'rgba(84,148,255,0.40)',  baseH: 16, amp: 14 * cadence, freq: 2.1, spd: -4.0, ph: 1.7 },
+          { col: 'rgba(138,92,246,0.34)',  baseH: 14, amp: 12 * cadence, freq: 1.7, spd: 2.8, ph: 3.1 },
+        ];
+
+    try { ctx.filter = 'blur(8px)'; } catch (_) {}
+    layers.forEach(L => {
+      ctx.beginPath();
+      ctx.moveTo(0, H + 12);
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40;
+        const win = Math.pow(Math.sin(u * Math.PI), 0.65);
+        const wv = 0.5 + 0.5 * Math.sin(u * Math.PI * 2 * L.freq - tSec * L.spd + L.ph);
+        const h = (L.baseH + wv * L.amp) * win;
+        ctx.lineTo(u * W, H - h);
+      }
+      ctx.lineTo(W, H + 12);
+      ctx.closePath();
+      ctx.fillStyle = L.col;
+      ctx.fill();
+    });
+
+    try { ctx.filter = 'none'; } catch (_) {}
+    const rim = ctx.createLinearGradient(28, 0, W - 28, 0);
+    if (variant === 'user') {
+      rim.addColorStop(0, 'rgba(220,232,255,0)');
+      rim.addColorStop(0.5, `rgba(240,246,255,${(0.45 + 0.35 * cadence).toFixed(2)})`);
+      rim.addColorStop(1, 'rgba(220,232,255,0)');
+    } else {
+      rim.addColorStop(0, 'rgba(54,188,208,0)');
+      rim.addColorStop(0.32, `rgba(64,216,238,${(0.62 + 0.25 * cadence).toFixed(2)})`);
+      rim.addColorStop(0.68, `rgba(130,110,255,${(0.62 + 0.25 * cadence).toFixed(2)})`);
+      rim.addColorStop(1, 'rgba(130,77,252,0)');
+    }
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(36, H - 1.5); ctx.lineTo(W - 36, H - 1.5); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCallWaveform(tSec) {
+    const canvas = document.getElementById('callWaveCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = 416, H = 60, dpr = 2;
+    if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+
+    const bars = 38;
+    const gap = W / bars;
+    const barW = 4.6;
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, '#7c3aed');
+    grad.addColorStop(0.35, '#a855f7');
+    grad.addColorStop(0.7, '#d946ef');
+    grad.addColorStop(1, '#f472b6');
+
+    for (let i = 0; i < bars; i++) {
+      const u = i / (bars - 1);
+      const env = Math.sin(u * Math.PI);
+      const wave1 = Math.abs(Math.sin(tSec * 5.2 + i * 0.42));
+      const wave2 = Math.abs(Math.cos(tSec * 3.4 - i * 0.68));
+      const talkBurst = 0.46 + 0.54 * Math.sin(tSec * 2.1 + u * 2.4) * Math.sin(tSec * 2.1 + u * 2.4);
+      const h = clamp((7 + (wave1 * 0.62 + wave2 * 0.38) * 44 * env * talkBurst), 7, 52);
+      const x = i * gap + (gap - barW) * 0.5;
+      const y = (H - h) * 0.5;
+      ctx.fillStyle = grad;
+      fillRoundedBar(ctx, x, y, barW, h, barW / 2);
+    }
+    ctx.restore();
+  }
+
+  /* ===================== PROGRESSIVE CAPSULE EXPANSION + STREAMING + MARQUEE ===================== */
+  // Offscreen text measurer matching exact 500 25px PingFang SC header typography (mirrors voice_dialogue_capsules!)
+  const measureCanvas = document.createElement('canvas');
+  const measureCtx = measureCanvas.getContext('2d');
+  function measureHeaderWidth(str) {
+    if (!measureCtx) return str.length * 25;
+    measureCtx.font = '500 25px "PingFang SC", "Noto Sans SC", "SF Pro Display", -apple-system, sans-serif';
+    return measureCtx.measureText(str).width;
+  }
+
+  let stageRenderToken = 0;
+  let marqueeState = {
+    active: false, fullText: '', startMs: 0, scrollPx: 0, mode: 'static',
+    growCapsule: false, minW: 122, maxW: 582, curW: 122, targetW: 582,
+    tokens: [], dingPopUntil: 0
+  };
+
+  function tokenizeUtterance(text) {
+    const chunks = text.match(/[A-Za-z0-9:：.]+|[，。！？、,.!?]|[一-龥]{1,2}|./g) || [text];
+    const merged = [];
+    for (const c of chunks) {
+      if (/^[，。！？、,.!?]$/.test(c) && merged.length > 0) merged[merged.length - 1] += c;
+      else merged.push(c);
+    }
+    let t = 0.28; // 0..0.28s: compact owl-only capsule wakes with gentle "叮" pop before opening!
+    return merged.map(tok => {
+      const item = { text: tok, t, dur: 0.22 };
+      t += /[。！？.!?]$/.test(tok) ? 0.28 : /[，、,]$/.test(tok) ? 0.20 : 0.14;
+      return item;
+    });
+  }
+
+  function setHeaderText(text, opts = {}) {
+    const { marquee = false, stream = false, growCapsule = false, maxW = 582, instant = false, syncAudioFile = null } = opts;
+    const myToken = ++stageRenderToken;
+    const hasAudioSync = Boolean(syncAudioFile && AUDIO_POOL[syncAudioFile] && !instant);
+    // Synchronously clear previous stage marquee/grow state so Page 11's audio_sync NEVER clobbers Page 12's width!
+    marqueeState = { active: false, fullText: text, startMs: 0, scrollPx: 0, mode: 'static', growCapsule: false };
+    transcriptTrack.className = 'transcript-track';
+    transcriptViewport.className = 'transcript-viewport' + (marquee ? ' masked' : '');
+    transcriptTrack.style.transform = 'translateX(0px)';
+    aiCard.classList.remove('live-grow');
+
+    const chromeW = 166; // left owl padding 134 + right padding 26 + safety 6
+    const fullTextW = measureHeaderWidth(text);
+    const naturalFullW = Math.min(maxW, Math.max(220, Math.round(chromeW + fullTextW)));
+
+    if (hasAudioSync) {
+      // STRICT REAL-VOICE SYNC MODE: ZERO characters appear before user actually speaks!
+      if (growCapsule) {
+        aiCard.classList.add('live-grow');
+        aiCard.style.width = '122px';
+      }
+      transcriptTrack.textContent = '';
+      marqueeState = {
+        active: true, fullText: text, startMs: performance.now(),
+        scrollPx: Math.max(0, fullTextW - (maxW - chromeW) + 12),
+        mode: 'audio_sync', syncAudioFile, growCapsule,
+        minW: 122, maxW, curW: 122, targetW: naturalFullW,
+        allowMarquee: marquee, revealedCount: 0, highlightFired: false
+      };
+    } else if (growCapsule && !instant) {
+      // Fallback smooth growth when no custom audio recorded yet
+      aiCard.classList.add('live-grow');
+      aiCard.style.width = '122px';
+      transcriptTrack.textContent = '';
+      const tokens = tokenizeUtterance(text);
+      marqueeState = {
+        active: true, fullText: text, startMs: performance.now(),
+        scrollPx: Math.max(0, fullTextW - (maxW - chromeW) + 12),
+        mode: 'grow', growCapsule: true,
+        minW: 122, maxW, curW: 122, targetW: naturalFullW,
+        tokens, dingPopUntil: performance.now() + 480,
+        allowMarquee: marquee
+      };
+    } else if (growCapsule && instant) {
+      aiCard.style.width = naturalFullW + 'px';
+      transcriptTrack.textContent = text;
+      const overflow = Math.max(0, fullTextW - (maxW - chromeW) + 12);
+      marqueeState = { active: marquee && overflow > 4, fullText: text, startMs: performance.now(), scrollPx: overflow, mode: marquee ? 'marquee' : 'static', growCapsule: false };
+    } else if (stream && !marquee) {
+      transcriptTrack.textContent = text.slice(0, Math.min(2, text.length));
+      marqueeState = { active: true, fullText: text, startMs: performance.now(), scrollPx: 0, mode: 'stream', growCapsule: false };
+    } else if (marquee) {
+      transcriptTrack.textContent = text;
+      requestAnimationFrame(() => {
+        if (myToken !== stageRenderToken) return;
+        // Measure against true target header viewport width (not mid-transition shrinking box)
+        const targetCardW = parseFloat(aiCard.style.width) || 610;
+        const vpW = Math.max(transcriptViewport.clientWidth, targetCardW - 166);
+        const overflow = Math.max(0, transcriptTrack.scrollWidth - vpW + 14);
+        marqueeState = { active: overflow > 4, fullText: text, startMs: performance.now(), scrollPx: overflow, mode: 'marquee', growCapsule: false };
+      });
+    } else {
+      marqueeState = { active: false, fullText: text, startMs: 0, scrollPx: 0, mode: 'static', growCapsule: false };
+      transcriptTrack.textContent = text;
+    }
+  }
+
+  /* ===================== DYNAMIC BODY BUILDERS ===================== */
+  function getActiveRestaurant() {
+    if (selectedComplexIdx >= 0 && COMPLEX_RESTAURANTS[selectedComplexIdx]) {
+      return COMPLEX_RESTAURANTS[selectedComplexIdx];
+    }
+    return COMPLEX_RESTAURANTS[2]; // 葵雲子 default for downstream booking stages
+  }
+
+  function renderWaitingBody() {
+    aiBody.innerHTML = `
+      <div class="waiting-subtitle" id="waitingSubtitle">${WAITING_STEPS[0].sub}</div>
+      <div class="waiting-steps">
+        ${WAITING_STEPS.map((s, i) => `
+          <div class="waiting-row" id="wRow${i}">
+            <canvas class="orb-canvas" id="wOrb${i}" width="52" height="52"></canvas>
+            <span>${s.label}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderSimpleCardsBody() {
+    aiBody.innerHTML = `
+      <div class="ai-reasoning-bar" id="reasoningBar" onclick="this.classList.toggle('expanded')">
+        <span class="ai-reasoning-text">想要带爸妈去吃饭，关键是环境不吵闹，口味别太刺激，且附近好停车、不用排太久队。</span>
+        <svg class="ai-reasoning-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="rest-list">
+        ${SIMPLE_RESTAURANTS.map(r => `
+          <div class="rest-item" onclick="showToast('已浏览「${r.name}」')">
+            <div class="rest-thumb-wrap">
+              <img src="${r.thumb}" alt="${r.name}" />
+              <div class="rest-rank">${r.rank}</div>
+            </div>
+            <div class="rest-info">
+              <div class="rest-title-row"><div class="rest-name">${r.name}</div></div>
+              <div class="rest-loc-row"><span class="rest-dist">${r.dist}</span><span class="rest-addr">${r.addr}</span></div>
+              <div class="rest-tags">${r.tags.map(t => `<span class="rest-tag">${t}</span>`).join('')}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="quick-chips-row">
+        <button class="quick-chip" onclick="showToast('正在查看土家味道路线……')"><span class="chip-quote-dot">”</span>导航去土家味道</button>
+        <button class="quick-chip" onclick="showToast('平安土菜馆招牌菜：土家腊肉、清炖鱼汤')"><span class="chip-quote-dot">”</span>平安土菜馆招牌菜</button>
+      </div>
+    `;
+  }
+
+  function renderComplexUnifiedBody() {
+    aiBody.innerHTML = `
+      <div class="complex-subtitle">满足以上条件可以看看以下三家推荐。</div>
+      <div class="complex-grid">
+        <div class="complex-left">
+          <div class="rest-list" id="complexRestList">
+            ${COMPLEX_RESTAURANTS.map((r, idx) => `
+              <div class="rest-item ${idx === selectedComplexIdx ? 'selected' : ''}" data-cidx="${idx}" onclick="selectComplexRestaurant(${idx})">
+                <div class="rest-thumb-wrap">
+                  <img src="${r.thumb}" alt="${r.name}" />
+                  <div class="rest-rank">${r.rank}</div>
+                </div>
+                <div class="rest-info">
+                  <div class="rest-title-row">
+                    <div class="rest-name">${r.name}</div>
+                    ${r.aiRec ? '<span class="ai-rec-badge">AI推荐</span>' : ''}
+                  </div>
+                  <div class="rest-loc-row"><span class="rest-dist">${r.dist}</span><span class="rest-addr">${r.addr}</span></div>
+                  <div class="rest-tags">${r.tags.map((t, ti) => `<span class="rest-tag ${ti===0 ? 'highlight-tag' : ''}">${t}</span>`).join('')}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <button class="cta-btn" id="btnStartNav" onclick="startNavigationFromComplex()">开始导航</button>
+        </div>
+        <div class="complex-map-wrap">
+          <img class="complex-map-img" id="complexMapImg" src="./assets/map_clean.png" alt="Embedded Mini Map" />
+          ${COMPLEX_RESTAURANTS.map((r, idx) => `
+            <div class="mini-pin ${idx === selectedComplexIdx ? 'active' : ''}" data-mpin="${idx}" style="left:${r.pin.x}%; top:${r.pin.y}%;" onclick="selectComplexRestaurant(${idx})">
+              <div class="mini-pin-label">${r.name}</div>
+              <svg width="44" height="54" viewBox="0 0 44 54" fill="none">
+                <path d="M22 52C22 52 40 34 40 20C40 10.06 31.94 2 22 2C12.06 2 4 10.06 4 20C4 34 22 52 22 52Z" fill="${idx === selectedComplexIdx ? '#824dfc' : '#585a64'}" stroke="#ffffff" stroke-width="2.2"/>
+                <circle cx="22" cy="20" r="11.5" fill="#ffffff"/>
+                <text x="22" y="25.5" text-anchor="middle" font-size="16" font-weight="700" fill="${idx === selectedComplexIdx ? '#6d28d9' : '#181920'}">${r.rank}</text>
+              </svg>
+            </div>
+          `).join('')}
+          <div class="mini-puck">
+            <svg viewBox="0 0 36 36" fill="none"><path d="M18 4L30 30L18 24L6 30L18 4Z" fill="#2584ff"/></svg>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderQueueCardBody() {
+    const r = getActiveRestaurant();
+    aiBody.innerHTML = `
+      <div class="user-echo-line">能不能帮我取号？</div>
+      <div class="single-action-stack">
+        <div class="rest-item" style="cursor:default;">
+          <div class="rest-thumb-wrap"><img src="${r.thumb}" alt="${r.name}" /></div>
+          <div class="rest-info">
+            <div class="rest-title-row"><div class="rest-name">${r.name}</div></div>
+            <div class="rest-loc-row"><span class="rest-dist">${r.dist}</span><span class="rest-addr">${r.addr}</span></div>
+            <div class="rest-tags">${r.tags.map(t => `<span class="rest-tag">${t}</span>`).join('')}</div>
+          </div>
+        </div>
+        <button class="cta-btn" onclick="goStage(11)">立即取号</button>
+      </div>
+    `;
+  }
+
+  function renderPhoneBookingBody() {
+    const r = getActiveRestaurant();
+    aiBody.innerHTML = `
+      <div class="single-action-stack" style="margin-top:8px;">
+        <div class="rest-item" style="cursor:default;">
+          <div class="rest-thumb-wrap"><img src="${r.thumb}" alt="${r.name}" /></div>
+          <div class="rest-info">
+            <div class="rest-title-row"><div class="rest-name">${r.name}</div></div>
+            <div class="rest-loc-row"><span class="rest-dist">${r.dist}</span><span class="rest-addr">${r.addr}</span></div>
+            <div class="phone-line">电话：${r.phone}</div>
+          </div>
+        </div>
+        <button class="cta-btn" onclick="goStage(13)">电话预约</button>
+      </div>
+    `;
+  }
+
+  function renderCallingBody() {
+    const r = getActiveRestaurant();
+    aiBody.innerHTML = `
+      <div class="call-disclaimer">AI绑定结果请以AI与商家实际沟通明细为准。</div>
+      <div class="call-status-row">
+        <canvas class="orb-canvas" id="callOrb" width="52" height="52"></canvas>
+        <span>电话帮你联系商家中......</span>
+        <span class="call-timer-pill" id="callTimerPill">00:01</span>
+      </div>
+      <div class="call-wave-row">
+        <div class="call-phone-circle">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/><polyline points="15 3 21 3 21 9"/><line x1="14" y1="10" x2="21" y2="3"/></svg>
+        </div>
+        <canvas class="call-wave-canvas" id="callWaveCanvas" width="832" height="120"></canvas>
+        <div class="call-merchant-avatar"><img src="${r.thumb}" alt="${r.name}" /></div>
+      </div>
+      <div class="call-footer-note">结果和明细将会在沟通完之后通知你</div>
+    `;
+  }
+
+  function renderTrafficAlertBody() {
+    const r = getActiveRestaurant();
+    aiBody.innerHTML = `
+      <div class="alert-eta-line">
+        <span class="eta-dot"></span>
+        <span>大约 19:35 到达目的地 · 原预约 19:20（${r.name}）</span>
+      </div>
+      <div class="dual-cta-row">
+        <button class="cta-btn" onclick="handleRescheduleCall()">电话修改时间</button>
+        <button class="cta-btn secondary" onclick="handleSwitchRestaurant()">换一家店</button>
+      </div>
+    `;
+  }
+
+  /* ===================== INTERACTIVE HANDLERS ===================== */
+  window.selectComplexRestaurant = function(idx) {
+    selectedComplexIdx = idx;
+    playChime('user');
+    if (currentStage === 5 || currentStage === 6) {
+      renderComplexUnifiedBody();
+      const img = document.getElementById('complexMapImg');
+      if (img) {
+        const shifts = ['scale(1.04) translate(8px, 6px)', 'scale(1.06) translate(-6px, 12px)', 'scale(1.05) translate(-12px, -10px)'];
+        img.style.transform = shifts[idx] || 'scale(1.03)';
+      }
+    }
+  };
+
+  window.startNavigationFromComplex = function() {
+    if (selectedComplexIdx < 0) selectedComplexIdx = 2;
+    playChime('confirm');
+    goStage(7);
+  };
+
+  window.handleRescheduleCall = function() {
+    playChime('confirm');
+    goStage(17); // Clicking button confirms immediately -> Page 18: 已改约并播报大约15分钟后抵达!
+  };
+
+  window.handleSwitchRestaurant = function() {
+    playChime('user');
+    showToast('已返回全画幅推荐大卡，可重新挑选餐厅');
+    goStage(5);
+  };
+
+  window.switchIdleTab = function(el, tab) {
+    el.parentElement.querySelectorAll('.idle-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const rows = document.getElementById('idleRows');
+    if (tab === 'fav') {
+      rows.innerHTML = `
+        <div class="idle-row" onclick="goStage(1)"><div class="idle-row-meta"><div class="idle-row-title">山寻mountain seek</div><div class="idle-row-sub">3.0 km &nbsp;大洋晶典 · 家庭聚餐收藏</div></div></div>
+        <div class="idle-row" onclick="goStage(1)"><div class="idle-row-meta"><div class="idle-row-title">葵雲子</div><div class="idle-row-sub">3.2 km &nbsp;解放路步行街 · 收藏餐厅</div></div></div>
+        <div class="idle-row" onclick="goStage(1)"><div class="idle-row-meta"><div class="idle-row-title">万达广场地下停车场</div><div class="idle-row-sub">3.3 km &nbsp;近B区电梯口</div></div></div>
+      `;
+    } else {
+      rows.innerHTML = `
+        <div class="idle-row" onclick="goStage(1)"><div class="idle-row-meta"><div class="idle-row-title">家</div><div class="idle-row-sub">12 km &nbsp;嘉松北路88弄12号</div></div></div>
+        <div class="idle-row" onclick="goStage(1)"><div class="idle-row-meta"><div class="idle-row-title">公司</div><div class="idle-row-sub">3.3 km &nbsp;嘉定叶城路 Robo Base</div></div></div>
+        <div class="idle-row" onclick="goStage(1)"><div class="idle-row-meta"><div class="idle-row-title">机器人基地充电站</div><div class="idle-row-sub">3.4 km &nbsp;嘉定区叶城路</div></div></div>
+      `;
+    }
+  };
+
+  window.adjustTemp = function(side, delta) {
+    if (side === 'L') { tempL = clamp(tempL + delta, 16, 28); document.getElementById('tempL').textContent = tempL.toFixed(1) + '°'; }
+    else { tempR = clamp(tempR + delta, 16, 28); document.getElementById('tempR').textContent = tempR.toFixed(1) + '°'; }
+    playChime('user');
+  };
+  window.toggleLit = function(btn, name) {
+    btn.classList.toggle('lit');
+    showToast(`${name}${btn.classList.contains('lit') ? '已开启' : '已关闭'}`);
+  };
+  window.toggleFan = function(btn) {
+    btn.classList.toggle('fan-on');
+    showToast(`空调自动送风${btn.classList.contains('fan-on') ? '已加强' : '已恢复默认'}`);
+  };
+  document.getElementById('pinLock').onclick = function() { this.classList.toggle('toggled'); showToast(this.classList.contains('toggled') ? '车门已解锁' : '车门已上锁'); };
+  document.getElementById('pinTrunk').onclick = function() { this.classList.toggle('toggled'); showToast(this.classList.contains('toggled') ? '后备箱已开启' : '后备箱已关闭'); };
+  document.getElementById('pinFrunk').onclick = function() { this.classList.toggle('toggled'); showToast(this.classList.contains('toggled') ? '前备箱已开启' : '前备箱已关闭'); };
+
+  window.showToast = function(msg) {
+    cockpitToast.textContent = msg;
+    cockpitToast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => cockpitToast.classList.remove('visible'), 2500);
+  };
+
+  window.toggleSound = function() {
+    soundEnabled = !soundEnabled;
+    btnSound.textContent = soundEnabled ? '🔔 提示音：开' : '🔕 提示音：关';
+    btnSound.classList.toggle('on', soundEnabled);
+    if (soundEnabled) playChime('ai');
+  };
+
+  window.toggleCleanMode = function() {
+    viewportRoot.classList.toggle('clean-mode');
+    requestAnimationFrame(fitCockpit);
+  };
+
+  /* ===================== ROUTE & SR HELPERS ===================== */
+  function setGear(g) {
+    gearStrip.querySelectorAll('.gear-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.gear === g);
+    });
+  }
+
+  function setSrMode(mode, speed, instantSpeed = false) {
+    srParked.classList.toggle('active', mode === 'parked');
+    srParking.classList.toggle('active', mode === 'parking');
+    srHighway.classList.toggle('active', mode === 'highway');
+    srSpeedHud.classList.toggle('visible', mode !== 'parked');
+    targetSpeed = speed;
+    if (instantSpeed || Math.abs(currentSpeed - speed) < 4) {
+      currentSpeed = speed;
+      srSpeedVal.textContent = String(speed);
+    }
+  }
+
+  /* Draws ONLY the remaining route strictly AHEAD of the blue vehicle puck (waypointIdx -> dest) */
+  function setNavProgress(waypointIdx, confirmed = false, jam = false) {
+    if (waypointIdx < 0) {
+      mapSvgLayer.classList.remove('route-active');
+      destPin.classList.remove('visible', 'confirmed');
+      routeJam.classList.remove('visible');
+      return;
+    }
+    const pt = ROUTE_POINTS[waypointIdx];
+    navPuck.style.left = pt.x + 'px';
+    navPuck.style.top = pt.y + 'px';
+    navPuck.style.opacity = '1';
+
+    const d = buildForwardRoutePath(waypointIdx);
+    routeGlow.setAttribute('d', d);
+    routeCore.setAttribute('d', d);
+    routeFlow.setAttribute('d', d);
+
+    const hasRemaining = waypointIdx < ROUTE_POINTS.length - 1;
+    mapSvgLayer.classList.toggle('route-active', hasRemaining);
+    destPin.classList.toggle('visible', hasRemaining);
+    destPin.classList.toggle('confirmed', confirmed);
+    destPinFill.setAttribute('fill', confirmed ? '#e11d48' : '#824dfc');
+    routeJam.classList.toggle('visible', jam && hasRemaining);
+  }
+
+  /* ===================== MASTER 15-STAGE ORCHESTRATOR ===================== */
+  function activateStage05Thinking() {
+    if (currentStage !== 4 || stage05ThinkingActive) return;
+    stage05ThinkingActive = true;
+    playChime('ai');
+    owlSpeakHalo.classList.remove('active');
+    bulbStage.classList.add('active');
+    borderBeam.classList.add('active');
+    auroraCanvas.classList.add('active');
+  }
+
+  window.goStage = function(idx) {
+    idx = clamp(idx, 0, STAGES.length - 1);
+    currentStage = idx;
+    stageEnterTime = performance.now();
+    clearInterval(callInterval);
+    clearTimeout(autoTimer);
+
+    const st = STAGES[idx];
+    dirBadge.textContent = `${String(idx + 1).padStart(2, '0')} / ${STAGES.length}`;
+    dirTitle.textContent = st.title;
+    dirHint.textContent = st.hint;
+    timelineStrip.querySelectorAll('.tl-node').forEach((n, i) => {
+      n.classList.toggle('active', i === idx);
+      n.classList.toggle('passed', i < idx);
+    });
+
+    // Reset transient visual states
+    aiCard.classList.remove('state-alert', 'state-complex', 'card-open');
+    bulbStage.classList.remove('active');
+    borderBeam.classList.remove('active');
+    auroraCanvas.classList.remove('active');
+    voiceWaveCanvas.classList.remove('active');
+    owlSpeakHalo.classList.remove('active');
+    bezelWarm.style.opacity = '0';
+    owlEarGlint.style.opacity = '0';
+    stage05ThinkingActive = false;
+    owlRig.style.transform = '';
+    aiCard.classList.remove('live-grow');
+    marqueeState = { active: false, fullText: '', startMs: 0, scrollPx: 0, mode: 'static', growCapsule: false };
+
+    if (idx === 0) {
+      // 01: Parked Idle
+      selectedComplexIdx = -1;
+      setGear('P'); setSrMode('parked', 0, true);
+      mapPoi.classList.remove('visible');
+      setNavProgress(-1);
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.remove('visible'));
+      navPuck.style.left = '716px'; navPuck.style.top = '536px'; navPuck.style.opacity = '1';
+      idleSearchPanel.classList.remove('hidden');
+      mapControls.classList.remove('hidden');
+      aiCard.classList.remove('visible');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+    }
+
+    else if (idx === 1) {
+      // 02: User Voice Wakeup Capsule
+      playChime('user');
+      setGear('P'); setSrMode('parked', 0, true);
+      mapPoi.classList.remove('visible');
+      setNavProgress(-1);
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.remove('visible'));
+      navPuck.style.left = '716px'; navPuck.style.top = '536px'; navPuck.style.opacity = '1';
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      // Starts small (122px owl-only) and smoothly expands to max width as text reveals!
+      setHeaderText('要带爸妈去吃饭，有没有什么推荐？', { growCapsule: true, maxW: 582, instant: cockpitScaler.classList.contains('instant'), syncAudioFile: './assets/audio/s02_user.m4a' });
+    }
+
+    else if (idx === 2) {
+      // 03: AI Cloud Investigation Waiting Card (Dynamic Owl + Unclipped 3D Lightbulb + 4 ThinkingOrbs)
+      playChime('ai');
+      setGear('P'); setSrMode('parked', 0, true);
+      mapPoi.classList.add('visible');
+      setNavProgress(-1);
+      navPuck.style.opacity = '0';
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '610px';
+      aiCard.style.height = '382px';
+      aiCard.style.borderRadius = '28px';
+      aiCard.classList.add('visible', 'card-open');
+      owlRig.classList.add('card-mode');
+      bulbStage.classList.add('active');
+      borderBeam.classList.add('active');
+      auroraCanvas.classList.add('active');
+
+      setHeaderText('要带爸妈去吃饭，有没有什么推荐？');
+      renderWaitingBody();
+      aiBody.classList.add('visible');
+      // Draw frame 0 of orbs synchronously right away!
+      for (let i = 0; i < WAITING_STEPS.length; i++) {
+        drawThinkingOrb(document.getElementById('wOrb' + i), i, performance.now() * 0.001, i === 0 ? 'active' : 'pending');
+      }
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.remove('visible'));
+      setTimeout(() => { if (currentStage === 2) mainPin1.classList.add('visible'); }, 1200);
+      setTimeout(() => { if (currentStage === 2) mainPin2.classList.add('visible'); }, 1900);
+      setTimeout(() => { if (currentStage === 2) mainPin3.classList.add('visible'); }, 2500);
+    }
+
+    else if (idx === 3) {
+      // 04: Simple Atomic Capability Card (3 Restaurants, single column)
+      playChime('confirm');
+      setGear('P'); setSrMode('parked', 0, true);
+      mapPoi.classList.add('visible');
+      setNavProgress(-1);
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.add('visible'));
+      navPuck.style.opacity = '0';
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '610px';
+      aiCard.style.height = '740px';
+      aiCard.style.borderRadius = '28px';
+      aiCard.classList.add('visible', 'card-open');
+      owlRig.classList.add('card-mode');
+      setHeaderText('要带爸妈去吃饭，有没有什么推荐？');
+      renderSimpleCardsBody();
+      aiBody.classList.add('visible');
+    }
+
+    else if (idx === 4) {
+      // 05: User Additional Feedback + Cloud Diffused Aurora Thinking Wave (matching Stage 03!)
+      playChime('user');
+      setGear('P'); setSrMode('parked', 0, true);
+      mapPoi.classList.remove('visible');
+      setNavProgress(-1);
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.remove('visible'));
+      navPuck.style.left = '716px'; navPuck.style.top = '536px'; navPuck.style.opacity = '1';
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '610px';
+      aiCard.style.height = '740px';
+      aiCard.style.borderRadius = '28px';
+      aiCard.classList.add('visible', 'card-open');
+      owlRig.classList.add('card-mode');
+      if (cockpitScaler.classList.contains('instant')) {
+        // Instant URL jump preview shows thinking state
+        stage05ThinkingActive = true;
+        bulbStage.classList.add('active');
+        borderBeam.classList.add('active');
+        auroraCanvas.classList.add('active');
+      } else {
+        // Normal playback: wait for user to finish speaking BEFORE starting bulb + cloud aurora thinking!
+        stage05ThinkingActive = false;
+        owlSpeakHalo.classList.add('active');
+      }
+      setHeaderText('妈妈想要吃清淡的，爸爸爱吃辣的。', { stream: true, instant: cockpitScaler.classList.contains('instant'), syncAudioFile: './assets/audio/s05_user.m4a' });
+      renderSimpleCardsBody();
+      aiBody.classList.add('visible');
+    }
+
+    else if (idx === 5) {
+      // 06: Complex Atomic Capability -> Full-Canvas Unified Block (NO purple selection yet! Pure「开始导航」)
+      selectedComplexIdx = -1;
+      playChime('confirm');
+      setGear('P'); setSrMode('parked', 0, true);
+      mapPoi.classList.remove('visible');
+      setNavProgress(-1);
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.remove('visible'));
+      navPuck.style.opacity = '0';
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.add('hidden');
+
+      aiCard.style.width = '1160px';
+      aiCard.style.height = '834px';
+      aiCard.style.borderRadius = '30px';
+      aiCard.classList.add('visible', 'state-complex', 'card-open');
+      owlRig.classList.add('card-mode');
+      setHeaderText('妈妈想要吃清淡的，爸爸爱吃辣的。');
+      renderComplexUnifiedBody();
+      aiBody.classList.add('visible');
+    }
+
+    else if (idx === 6) {
+      // 07 (NEW): User Feedback "第三家还不错" -> #3 葵雲子 lights up purple + Map Pin 3 highlights!
+      selectedComplexIdx = 2; // 葵雲子
+      playChime('user');
+      setGear('P'); setSrMode('parked', 0, true);
+      mapPoi.classList.remove('visible');
+      setNavProgress(-1);
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.remove('visible'));
+      navPuck.style.opacity = '0';
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.add('hidden');
+
+      aiCard.style.width = '1160px';
+      aiCard.style.height = '834px';
+      aiCard.style.borderRadius = '30px';
+      aiCard.classList.add('visible', 'state-complex', 'card-open');
+      owlRig.classList.add('card-mode');
+      owlSpeakHalo.classList.add('active');
+      setHeaderText('第三家还不错', { stream: true, instant: cockpitScaler.classList.contains('instant'), syncAudioFile: './assets/audio/s07_user.m4a' });
+      renderComplexUnifiedBody();
+      aiBody.classList.add('visible');
+      const img = document.getElementById('complexMapImg');
+      if (img) img.style.transform = 'scale(1.05) translate(-12px, -10px)';
+    }
+
+    else if (idx === 7) {
+      // 08 (was 07): Driving Out of Garage (D Gear, 3 km/h) + "开始导航。预计需要20分钟，到达时间约为19:00。"
+      selectedComplexIdx = 2;
+      playChime('ai');
+      setGear('D'); setSrMode('parking', 3, true);
+      mapPoi.classList.add('visible');
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.remove('visible'));
+      setNavProgress(0, false, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '582px';
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      setHeaderText('开始导航。预计需要20分钟，到达时间约为19:00。', { marquee: true });
+    }
+
+    else if (idx === 8) {
+      // 09 (was 08): User Voice Reply -> "能不能帮我取号？" (3 km/h)
+      selectedComplexIdx = 2;
+      playChime('user');
+      setGear('D'); setSrMode('parking', 3, true);
+      mapPoi.classList.add('visible');
+      setNavProgress(1, false, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      setHeaderText('能不能帮我取号？', { growCapsule: true, maxW: 440, instant: cockpitScaler.classList.contains('instant'), syncAudioFile: './assets/audio/s09_user.m4a' });
+    }
+
+    else if (idx === 9) {
+      // 10 (was 09): Single-Store Queue Confirmation Card (3 km/h)
+      selectedComplexIdx = 2;
+      playChime('ai');
+      setGear('D'); setSrMode('parking', 3, true);
+      mapPoi.classList.add('visible');
+      setNavProgress(2, false, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '610px';
+      aiCard.style.height = '454px';
+      aiCard.style.borderRadius = '28px';
+      aiCard.classList.add('visible', 'card-open');
+      owlRig.classList.add('card-mode');
+      setHeaderText('预计到达时间20分钟。前方排队10桌，大于30分钟。需要现在取号吗？', { marquee: true });
+      renderQueueCardBody();
+      aiBody.classList.add('visible');
+    }
+
+    else if (idx === 10) {
+      // 11 (NEW): User Voice Confirmation Capsule — 「是的」 (3 km/h)
+      selectedComplexIdx = 2;
+      playChime('user');
+      setGear('D'); setSrMode('parking', 3, true);
+      mapPoi.classList.add('visible');
+      setNavProgress(2, false, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      setHeaderText('是的', { growCapsule: true, maxW: 260, instant: cockpitScaler.classList.contains('instant'), syncAudioFile: './assets/audio/s11_user_yes.m4a' });
+    }
+
+    else if (idx === 11) {
+      // 12: Highway 60 km/h (DriveSceneStudio Blue Nav Line) -> Phone Booking Fallback Card
+      selectedComplexIdx = 2;
+      playChime('ai');
+      setGear('D'); setSrMode('highway', 60);
+      mapPoi.classList.add('visible');
+      setNavProgress(3, false, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '610px';
+      aiCard.style.height = '404px';
+      aiCard.style.borderRadius = '28px';
+      aiCard.classList.add('visible', 'card-open');
+      owlRig.classList.add('card-mode');
+      setHeaderText('当前该店未上线线上取号功能。您可以选择线下取号或者电话预约。需要电话预约吗？', { marquee: true });
+      renderPhoneBookingBody();
+      aiBody.classList.add('visible');
+    }
+
+    else if (idx === 12) {
+      // 13 (NEW): User Voice Confirmation Capsule — 「是的」 (Highway 60 km/h, before AI dials phone)
+      selectedComplexIdx = 2;
+      playChime('user');
+      setGear('D'); setSrMode('highway', 60);
+      mapPoi.classList.add('visible');
+      setNavProgress(3, false, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      setHeaderText('是的', { growCapsule: true, maxW: 260, instant: cockpitScaler.classList.contains('instant'), syncAudioFile: resolveAudioKey('./assets/audio/s13_user_yes_phone.m4a') || './assets/audio/s13_user_yes_phone.m4a' });
+    }
+
+    else if (idx === 13) {
+      // 14: AI Phone Calling Waiting Card (45 km/h) + 60fps Purple-Pink Waveform
+      selectedComplexIdx = 2;
+      playChime('ai');
+      setGear('D'); setSrMode('highway', 45);
+      mapPoi.classList.add('visible');
+      setNavProgress(4, false, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '610px';
+      aiCard.style.height = '348px';
+      aiCard.style.borderRadius = '28px';
+      aiCard.classList.add('visible', 'card-open');
+      owlRig.classList.add('card-mode');
+      borderBeam.classList.add('active');
+      auroraCanvas.classList.add('active');
+      setHeaderText('正在联系商家确认......');
+      renderCallingBody();
+      aiBody.classList.add('visible');
+      drawCallWaveform(performance.now() * 0.001);
+      drawThinkingOrb(document.getElementById('callOrb'), 1, performance.now() * 0.001, 'active');
+      callSeconds = 1;
+      callInterval = setInterval(() => {
+        callSeconds++;
+        const pill = document.getElementById('callTimerPill');
+        if (pill) pill.textContent = `00:${String(callSeconds).padStart(2, '0')}`;
+      }, 1000);
+    }
+
+    else if (idx === 14) {
+      // 15: Reservation Confirmed Capsule (60 km/h)
+      selectedComplexIdx = 2;
+      playChime('confirm');
+      setGear('D'); setSrMode('highway', 60);
+      mapPoi.classList.add('visible');
+      setNavProgress(5, true, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '582px';
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      const r = getActiveRestaurant();
+      setHeaderText(`已经成功帮您预约19:20的${r.name}，三人座。还有什么需要帮助的吗？`, { marquee: true });
+    }
+
+    else if (idx === 15) {
+      // 16: Traffic Congestion Proactive Alert — Single-Line Scrolling Header
+      selectedComplexIdx = 2;
+      playChime('ai');
+      setGear('D'); setSrMode('highway', 60);
+      mapPoi.classList.add('visible');
+      setNavProgress(6, true, true);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '610px';
+      aiCard.style.height = '278px';
+      aiCard.style.borderRadius = '28px';
+      aiCard.classList.add('visible', 'state-alert', 'card-open');
+      owlRig.classList.add('card-mode');
+      auroraCanvas.classList.add('active');
+      setHeaderText('前方拥堵，预计到达餐厅将延迟20分钟，无法在预约时间内到达。', { marquee: true });
+      renderTrafficAlertBody();
+      aiBody.classList.add('visible');
+    }
+
+    else if (idx === 16) {
+      // 17: Video 4 User Voice Feedback Capsule — 「电话修改时间」 (60 km/h)
+      selectedComplexIdx = 2;
+      playChime('user');
+      setGear('D'); setSrMode('highway', 60);
+      mapPoi.classList.add('visible');
+      setNavProgress(6, true, true);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      setHeaderText('电话修改时间', { growCapsule: true, maxW: 360, instant: cockpitScaler.classList.contains('instant'), syncAudioFile: './assets/audio/s16_user_reschedule.m4a' });
+    }
+
+    else if (idx === 17) {
+      // 18: Reschedule Confirmed Capsule (60 km/h) — AI directly announces "大约15分钟后抵达目的地"
+      selectedComplexIdx = 2;
+      playChime('confirm');
+      setGear('D'); setSrMode('highway', 60);
+      mapPoi.classList.add('visible');
+      setNavProgress(7, true, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.width = '582px';
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      const r = getActiveRestaurant();
+      setHeaderText(`已成功帮您更改预约时间，${r.name}三人座已改约至19:40。大约15分钟后抵达目的地。`, { marquee: true });
+    }
+
+    else if (idx === 18) {
+      // 19: Arrived at Destination Parking Garage (2 km/h) + Elevator Guidance Capsule
+      selectedComplexIdx = 2;
+      playChime('confirm');
+      setGear('D'); setSrMode('parking', 2, true);
+      mapPoi.classList.add('visible');
+      setNavProgress(9, true, false);
+      idleSearchPanel.classList.add('hidden');
+      mapControls.classList.remove('hidden');
+
+      aiCard.style.height = '80px';
+      aiCard.style.borderRadius = '40px';
+      aiCard.classList.add('visible');
+      owlRig.classList.remove('card-mode');
+      owlSpeakHalo.classList.add('active');
+      voiceWaveCanvas.classList.add('active');
+      aiBody.classList.remove('visible'); aiBody.innerHTML = '';
+      const r = getActiveRestaurant();
+      setHeaderText(`已到达目的地。${r.name}位于${r.addr}（推荐B02车位），最近的电梯在右手方向。`, { growCapsule: true, marquee: true, maxW: 582, instant: cockpitScaler.classList.contains('instant') });
+    }
+
+    // Play stage voice broadcast & synchronize Auto-Play so no spoken sentence is ever cut off!
+    const audioMeta = STAGE_AUDIO[idx];
+    const resolvedFile = audioMeta ? resolveAudioKey(audioMeta.file) : null;
+    const hasClip = Boolean(resolvedFile);
+    const shouldSpeak = hasClip && (audioMeta.role === 'user' || aiVoiceEnabled);
+    const scheduleNextAuto = (delayMs) => {
+      if (!autoPlay) return;
+      const endLimit = activeChapter ? activeChapter.end : STAGES.length - 1;
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => {
+        if (currentStage === idx && autoPlay) {
+          if (currentStage < endLimit) goStage(currentStage + 1);
+          else stopAutoPlay();
+        }
+      }, delayMs);
+    };
+
+    const clipStageToken = stageRenderToken;
+    if (shouldSpeak) {
+      playStageClip(resolvedFile, audioMeta.role, (playedOk) => {
+        if (clipStageToken !== stageRenderToken || currentStage !== idx) return;
+        if (idx === 4) {
+          if (playedOk) activateStage05Thinking();
+          if (autoPlay) scheduleNextAuto(playedOk ? 2200 : st.autoDur);
+        } else if (autoPlay) {
+          scheduleNextAuto(playedOk ? 950 : st.autoDur);
+        }
+      }, Boolean(audioMeta.ringAfter));
+    } else {
+      stopVoiceBroadcast();
+      if (autoPlay) scheduleNextAuto(idx === 4 ? 3600 : st.autoDur);
+    }
+  };
+
+  window.nextStage = function() { stopAutoPlay(); goStage((currentStage + 1) % STAGES.length); };
+  window.prevStage = function() { stopAutoPlay(); goStage((currentStage - 1 + STAGES.length) % STAGES.length); };
+
+  function stopAutoPlay() {
+    autoPlay = false;
+    activeChapter = null;
+    clearTimeout(autoTimer);
+    btnAutoPlay.classList.remove('playing');
+    btnAutoPlay.textContent = '▶ 一键演示全流程';
+    document.querySelectorAll('.chap-btn').forEach(b => b.classList.remove('active'));
+  }
+  window.playChapter = function(num) {
+    const ch = CHAPTERS[num];
+    if (!ch) return;
+    stopAutoPlay();
+    activeChapter = ch;
+    autoPlay = true;
+    btnAutoPlay.classList.add('playing');
+    btnAutoPlay.textContent = `⏸ 暂停视频 ${num}`;
+    document.querySelectorAll('.chap-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.chap) === num));
+    goStage(ch.start);
+  };
+  window.toggleAutoPlay = function() {
+    if (autoPlay) {
+      stopAutoPlay();
+    } else {
+      autoPlay = true;
+      btnAutoPlay.classList.add('playing');
+      btnAutoPlay.textContent = '⏸ 暂停自动演示';
+      if (currentStage === STAGES.length - 1) goStage(0);
+      else if (currentStage === 0) goStage(1);
+      else {
+        const meta = STAGE_AUDIO[currentStage];
+        if (meta && aiVoiceEnabled) {
+          goStage(currentStage);
+        } else {
+          clearTimeout(autoTimer);
+          autoTimer = setTimeout(() => goStage(currentStage + 1), 1200);
+        }
+      }
+    }
+  };
+
+  /* Keyboard shortcuts */
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'ArrowRight' || e.code === 'Space') { e.preventDefault(); nextStage(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); prevStage(); }
+    else if (e.key === 'h' || e.key === 'H') { toggleCleanMode(); }
+    else if (e.key === 'p' || e.key === 'P') { toggleAutoPlay(); }
+    else if (e.key === 'r' || e.key === 'R') { replayCurrentVoice(); }
+  });
+
+  /* ===================== BULLETPROOF 60FPS ANIMATION LOOP ===================== */
+  function tick(now) {
+    // Schedule next frame FIRST so no unexpected error can ever kill the loop!
+    requestAnimationFrame(tick);
+
+    const tSec = now * 0.001;
+    const elapsed = (now - stageEnterTime) * 0.001;
+
+    // 1. Smooth speedometer interpolation
+    try {
+      if (Math.abs(currentSpeed - targetSpeed) > 0.15) {
+        currentSpeed = lerp(currentSpeed, targetSpeed, 0.12);
+        srSpeedVal.textContent = String(Math.round(currentSpeed));
+      } else if (srSpeedVal.textContent !== String(targetSpeed)) {
+        currentSpeed = targetSpeed;
+        srSpeedVal.textContent = String(targetSpeed);
+      }
+    } catch (_) {}
+
+    // 2. Dynamic Owl Rig: lively floating, breathing squash-stretch, speaking bounce, and blinking eyelids!
+    try {
+      const isSpeaking = isVoiceSpeaking || (currentStage === 4 && !stage05ThinkingActive) || [1, 6, 7, 8, 10, 12, 14, 16, 17, 18].includes(currentStage);
+      owlSpeakHalo.classList.toggle("active", isSpeaking);
+      const isThinking = currentStage === 2 || (currentStage === 4 && stage05ThinkingActive);
+      const bounceAmp = isSpeaking ? 3.4 : 2.3;
+      const freq = isSpeaking ? 3.2 : 2.1;
+      const owlY = -bounceAmp * Math.sin(tSec * freq);
+      const owlRot = (isSpeaking ? 2.4 : 1.5) * Math.sin(tSec * (freq * 0.85) - 0.4);
+      const breath = Math.sin(tSec * (freq * 1.1));
+      const sx = 1 + 0.016 * breath;
+      const sy = 1 - 0.016 * breath;
+      owlBodyWrap.style.transform = `translateY(${owlY.toFixed(2)}px) rotate(${owlRot.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+
+      // Periodic natural eye blink every 4.2s
+      const bCycle = tSec % 4.2;
+      let blink = 0;
+      if (bCycle > 1.7 && bCycle < 1.92) {
+        const dt = bCycle - 1.7;
+        blink = dt < 0.09 ? smoothstep(0, 0.09, dt) : 1 - smoothstep(0.09, 0.22, dt);
+      }
+      lidL.style.transform = `scaleY(${blink.toFixed(3)})`;
+      lidR.style.transform = `scaleY(${blink.toFixed(3)})`;
+
+      // 3. 3D Breathing Lightbulb (Stages 03 & 05)
+      const litAmt = isThinking ? smoothstep(0.05, 0.95, 0.5 + 0.5 * Math.sin(tSec * 2.6 - 0.8)) : 0;
+      if (isThinking) {
+        const bDy = -3.8 * Math.sin(tSec * 2.0 + 0.3);
+        const bTilt = 3.2 * Math.sin(tSec * 1.8 - 0.2);
+        bulbRig.style.transform = `translate(-50%, calc(-50% + ${bDy.toFixed(2)}px)) rotate(${bTilt.toFixed(2)}deg) scale(${(0.96 + 0.08 * litAmt).toFixed(3)})`;
+        bulbDim.style.opacity = (1 - 0.82 * litAmt).toFixed(3);
+        bulbBright.style.opacity = litAmt.toFixed(3);
+        bulbBright.style.filter = `brightness(${(0.95 + 0.22 * litAmt).toFixed(3)}) drop-shadow(0 0 ${(3 + 11 * litAmt).toFixed(1)}px rgba(255,208,86,${(0.18 + 0.65 * litAmt).toFixed(3)}))`;
+        bulbHalo.style.opacity = (0.05 + 0.78 * litAmt).toFixed(3);
+        bulbHalo.style.transform = `translate(-50%, calc(-50% + ${bDy.toFixed(2)}px)) scale(${(0.64 + 0.48 * litAmt).toFixed(3)})`;
+        bezelWarm.style.opacity = (0.06 + 0.44 * litAmt).toFixed(3);
+        owlEarGlint.style.opacity = (0.05 + 0.45 * litAmt).toFixed(3);
+        sparkles.forEach((sp, i) => {
+          const p = 0.5 + 0.5 * Math.sin(tSec * (2.6 + i * 0.5) + i * 1.6);
+          sp.style.opacity = (0.04 + 0.88 * p * litAmt).toFixed(3);
+          sp.style.transform = `translateY(${(-3.8 * Math.sin(tSec * 2 + i)).toFixed(2)}px) scale(${(0.5 + 0.72 * p).toFixed(3)})`;
+        });
+      }
+
+      // 4. Stage 03 Progressive 4-Step Cloud Checklist + 3D Particle ThinkingOrbs
+      if (currentStage === 2) {
+        const stepDur = 1.15;
+        const activeIdx = Math.min(WAITING_STEPS.length, Math.floor(elapsed / stepDur));
+        const subEl = document.getElementById('waitingSubtitle');
+        if (subEl) {
+          subEl.textContent = activeIdx < WAITING_STEPS.length
+            ? WAITING_STEPS[activeIdx].sub
+            : '已完成检索，正在为您呈现 3 家推荐餐厅……';
+        }
+        for (let i = 0; i < WAITING_STEPS.length; i++) {
+          const row = document.getElementById('wRow' + i);
+          const orb = document.getElementById('wOrb' + i);
+          const st = i < activeIdx ? 'done' : i === activeIdx ? 'active' : 'pending';
+          if (row) {
+            row.classList.toggle('done', st === 'done');
+            row.classList.toggle('active', st === 'active');
+          }
+          drawThinkingOrb(orb, i, tSec, st);
+        }
+      }
+
+      // 5. Top-edge Diffused Aurora Wave (Stages 03, 05, 14代拨, 16拥堵)
+      if (currentStage === 2 || (currentStage === 4 && stage05ThinkingActive) || currentStage === 13 || currentStage === 15) {
+        drawTopAurora(tSec, litAmt, currentStage === 13 || currentStage === 15);
+      }
+
+      // 6. Bottom Liquid Voice Wave (User Capsules: 02, 09, 11是的, 13是的, 17改约反馈 | AI Capsules: 08, 15, 18, 19)
+      if (currentStage === 1 || currentStage === 8 || currentStage === 10 || currentStage === 12 || currentStage === 16) {
+        drawVoiceLiquidWave(tSec, 'user');
+      } else if (currentStage === 7 || currentStage === 14 || currentStage === 17 || currentStage === 18) {
+        drawVoiceLiquidWave(tSec, 'ai');
+      }
+
+      // 7. Stage 14 AI Phone Call Live 38-bar Waveform + ThinkingOrb
+      if (currentStage === 13) {
+        drawCallWaveform(tSec);
+        drawThinkingOrb(document.getElementById('callOrb'), 1, tSec, 'active');
+      }
+    } catch (_) {}
+
+    // 8. Progressive Capsule Expansion (122px -> maxW) + Single-line Streaming & Smooth Marquee
+    try {
+      if (marqueeState.active) {
+        const dt = Math.max(0, (performance.now() - marqueeState.startMs) * 0.001);
+        if (marqueeState.mode === 'audio_sync') {
+          const el = activeAudioEl;
+          const env = SPEECH_ENVELOPES[marqueeState.syncAudioFile];
+          let prog = 0;
+          if (el && activeAudioFile === marqueeState.syncAudioFile) {
+            const ct = el.currentTime || 0;
+            if (env) {
+              const s = sampleEnvelope(env, ct);
+              prog = s.prog;
+              liveVoiceLevel = s.inst;
+            } else if (el.duration && isFinite(el.duration) && el.duration > 0) {
+              prog = clamp(ct / (el.duration * 0.92), 0, 1);
+              liveVoiceLevel = isVoiceSpeaking ? 0.65 : 0;
+            }
+            if (el.ended) { prog = 1; liveVoiceLevel = 0; }
+          } else if (!isVoiceSpeaking && marqueeState.revealedCount > 0) {
+            prog = 1;
+          }
+
+          // Strict word-by-word lockstep: ZERO chars before speech starts (prog === 0)!
+          const count = prog <= 0.002 ? 0 : Math.min(marqueeState.fullText.length, Math.max(1, Math.ceil(prog * marqueeState.fullText.length)));
+          if (count !== marqueeState.revealedCount) {
+            marqueeState.revealedCount = count;
+            transcriptTrack.textContent = marqueeState.fullText.slice(0, count);
+          }
+
+          // Smooth live capsule expansion synchronized to exact revealed text width!
+          if (marqueeState.growCapsule) {
+            const chromeW = 166;
+            const revText = marqueeState.fullText.slice(0, count);
+            const revW = revText ? measureHeaderWidth(revText) : 0;
+            const desiredW = count === 0 ? marqueeState.minW : clamp(chromeW + revW, marqueeState.minW, marqueeState.maxW);
+            marqueeState.curW = lerp(marqueeState.curW, desiredW, 0.22);
+            aiCard.style.width = marqueeState.curW.toFixed(1) + 'px';
+            const viewportW = marqueeState.maxW - chromeW;
+            const liveScroll = Math.max(0, revW - viewportW + 10);
+            if (marqueeState.allowMarquee && liveScroll > 2) {
+              transcriptTrack.style.transform = `translateX(${(-liveScroll).toFixed(2)}px)`;
+            }
+          }
+
+          if (prog >= 0.999 && (!marqueeState.growCapsule || Math.abs(marqueeState.curW - marqueeState.targetW) < 1.2)) {
+            if (marqueeState.growCapsule) {
+              aiCard.style.width = marqueeState.targetW + 'px';
+              aiCard.classList.remove('live-grow');
+            }
+            transcriptTrack.textContent = marqueeState.fullText;
+            marqueeState.active = false;
+            if (currentStage === 4) activateStage05Thinking();
+          }
+        } else if (marqueeState.mode === 'grow') {
+          // Gentle owl pop on initial wake (0..0.38s)
+          if (dt < 0.38) {
+            const pop = 1 + Math.sin((dt / 0.38) * Math.PI) * 0.085;
+            owlRig.style.transform = `scale(${pop.toFixed(4)})`;
+          } else if (owlRig.style.transform) {
+            owlRig.style.transform = '';
+          }
+          // Reveal tokens smoothly & grow capsule width dynamically to fit revealed text up to maxW
+          let revealed = '';
+          let lastTokEnd = 0;
+          for (const tk of marqueeState.tokens) {
+            if (dt >= tk.t) revealed += tk.text;
+            lastTokEnd = Math.max(lastTokEnd, tk.t + tk.dur);
+          }
+          if (transcriptTrack.textContent !== revealed) {
+            transcriptTrack.textContent = revealed;
+          }
+          const chromeW = 166;
+          const revW = revealed ? measureHeaderWidth(revealed) : 0;
+          const openBlend = smoothstep(0.22, 0.56, dt);
+          const desiredW = clamp(lerp(marqueeState.minW, chromeW + revW, openBlend), marqueeState.minW, marqueeState.maxW);
+          // Smooth spring follow toward desiredW
+          marqueeState.curW = lerp(marqueeState.curW, desiredW, 0.16);
+          aiCard.style.width = marqueeState.curW.toFixed(1) + 'px';
+
+          // If sentence exceeds maxW, smoothly pan leftward once hitting max width!
+          const viewportW = marqueeState.maxW - chromeW;
+          const liveScroll = Math.max(0, revW - viewportW + 10);
+          if (marqueeState.allowMarquee && liveScroll > 2) {
+            transcriptTrack.style.transform = `translateX(${(-liveScroll).toFixed(2)}px)`;
+          }
+
+          if (dt > lastTokEnd + 0.55 && Math.abs(marqueeState.curW - marqueeState.targetW) < 1.2) {
+            aiCard.style.width = marqueeState.targetW + 'px';
+            aiCard.classList.remove('live-grow');
+            transcriptTrack.textContent = marqueeState.fullText;
+            if (marqueeState.allowMarquee && marqueeState.scrollPx > 4) {
+              transcriptTrack.style.transform = `translateX(${(-marqueeState.scrollPx).toFixed(2)}px)`;
+            }
+            marqueeState.active = false;
+          }
+        } else if (marqueeState.mode === 'stream') {
+          const chars = Math.min(marqueeState.fullText.length, Math.floor(dt * 14) + 2);
+          transcriptTrack.textContent = marqueeState.fullText.slice(0, chars);
+          if (chars >= marqueeState.fullText.length) {
+            marqueeState.active = false;
+            if (currentStage === 4) activateStage05Thinking();
+          }
+        } else if (marqueeState.mode === 'marquee') {
+          const prog = smoothstep(0.65, 3.25, dt);
+          transcriptTrack.style.transform = `translateX(${(-marqueeState.scrollPx * prog).toFixed(2)}px)`;
+          if (dt > 3.5) marqueeState.active = false;
+        }
+      }
+    } catch (_) {}
+  }
+
+  /* ===================== INIT ===================== */
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('clean') === '1') {
+    viewportRoot.classList.add('clean-mode');
+  }
+  const initStage = parseInt(params.get('stage') || '0', 10);
+  fitCockpit();
+  if (params.has('stage')) {
+    cockpitScaler.classList.add('instant');
+    goStage(Number.isFinite(initStage) ? initStage : 0);
+    currentSpeed = targetSpeed;
+    srSpeedVal.textContent = String(targetSpeed);
+    if (currentStage === 2) {
+      [mainPin1, mainPin2, mainPin3].forEach(p => p.classList.add('visible'));
+    }
+    requestAnimationFrame(() => cockpitScaler.classList.remove('instant'));
+  } else {
+    goStage(0);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

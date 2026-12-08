@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThinkingOrb · 3D 思考球动效组件（9 种 AI 思考态）</title>
+  <style>
+    :root {
+      --bg-page: #141517;
+      --bg-stage: #141517;
+      --bg-card: #1b1c1f;
+      --bg-pill: #1f2023;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #eceef2;
+      --text-secondary: #9a9da5;
+      --text-muted: #686b73;
+      --pill-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --accent-soft: rgba(255, 255, 255, 0.10);
+    }
+
+    body[data-theme="light"] {
+      --bg-page: #f4f5f7;
+      --bg-stage: #f4f5f7;
+      --bg-card: #ffffff;
+      --bg-pill: #ffffff;
+      --border: rgba(20, 24, 34, 0.09);
+      --border-strong: rgba(20, 24, 34, 0.16);
+      --text-primary: #181a1f;
+      --text-secondary: #5d626d;
+      --text-muted: #8b909c;
+      --pill-shadow: 0 10px 30px rgba(20, 24, 34, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --accent-soft: rgba(24, 26, 31, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Display", "Segoe UI", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      transition: background 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 52px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .title-group p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 5px;
+    }
+
+    .top-switches {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-card);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 560;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .segmented button.active {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+    }
+
+    /* Hero Stage recreating the exact uploaded dark capsule UI */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 880px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+
+    .stage-card {
+      border-radius: 26px;
+      background: var(--bg-stage);
+      border: 1px solid var(--border);
+      min-height: 440px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      position: relative;
+      box-shadow: var(--pill-shadow);
+    }
+
+    .stage-label {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage-label code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-secondary);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* Exact reference dark capsule pill */
+    .thinking-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 22px;
+      padding: 16px 38px 16px 20px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      box-shadow: var(--pill-shadow);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .thinking-pill-text {
+      font-size: 24px;
+      font-weight: 420;
+      letter-spacing: 0.02em;
+      color: var(--text-secondary);
+      user-select: none;
+      background: linear-gradient(
+        90deg,
+        var(--text-muted) 0%,
+        var(--text-primary) 48%,
+        var(--text-muted) 100%
+      );
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 3.4s linear infinite;
+    }
+
+    .thinking-pill.gold-glow {
+      border-color: rgba(255, 206, 92, 0.24);
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.44), 0 0 28px rgba(255, 198, 72, 0.08), inset 0 1px 0 rgba(255, 224, 130, 0.08);
+    }
+    .thinking-pill.gold-glow .thinking-pill-text {
+      background: linear-gradient(90deg, #988e77 0%, #ffe9b3 48%, #988e77 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    body[data-theme="light"] .thinking-pill.gold-glow {
+      border-color: rgba(232, 166, 38, 0.30);
+      box-shadow: 0 10px 30px rgba(212, 148, 28, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    body[data-theme="light"] .thinking-pill.gold-glow .thinking-pill-text {
+      background: linear-gradient(90deg, #8e7748 0%, #c88010 48%, #8e7748 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    body.paused .thinking-pill-text {
+      animation-play-state: paused;
+    }
+
+    @keyframes shimmerText {
+      0%   { background-position: 110% 0; }
+      100% { background-position: -110% 0; }
+    }
+
+    /* Dual scale comparison row (64px avatar + 20px inline text) */
+    .scale-compare {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .scale-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .inline-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px 6px 9px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Right control panel */
+    .panel {
+      border-radius: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 660;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+    }
+
+    .text-input {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-stage);
+      color: var(--text-primary);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--text-secondary);
+    }
+
+    .slider-list { display: grid; gap: 11px; }
+    .slider-row { display: grid; gap: 5px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-secondary); }
+    .slider-head output { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: #c8ccd6; cursor: pointer; height: 5px; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      padding: 9px 10px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 580;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--border-strong); }
+    .btn:disabled { opacity: 0.5; cursor: wait; }
+
+    .note { font-size: 11.5px; color: var(--text-muted); line-height: 1.55; }
+    .divider { height: 1px; background: var(--border); }
+
+    /* 9-state gallery grid */
+    .gallery-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .gallery-head h2 { font-size: 16px; font-weight: 640; }
+    .gallery-head span { font-size: 12.5px; color: var(--text-muted); }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 780px) {
+      .state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .orb-card {
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 18px 16px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.16s ease, background 0.2s ease;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .orb-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .orb-card.active {
+      border-color: rgba(255, 255, 255, 0.36);
+      background: var(--bg-pill);
+      box-shadow: var(--pill-shadow);
+    }
+    body[data-theme="light"] .orb-card.active {
+      border-color: rgba(24, 26, 31, 0.36);
+    }
+
+    .orb-card-info strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 620;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+    .orb-card-info code {
+      display: inline-block;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .orb-card-info p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Clean deterministic capture mode for GIF/MP4 export */
+    body.capture-mode {
+      margin: 0; padding: 0; overflow: hidden;
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg-stage);
+    }
+    body.capture-mode .app { display: none; }
+    #captureStage { display: none; }
+    body.capture-mode #captureStage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg-stage);
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div id="captureStage">
+    <canvas id="captureCanvas"></canvas>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="title-group">
+        <h1>
+          ThinkingOrb · 3D 思考球动效组件
+          <span class="badge">Zero-Dep Canvas · 9 States</span>
+        </h1>
+        <p>复刻 Libraries.dev <code>thinking-orbs</code> 星座粒子思考球（默认 <code>solving · 正在解决……</code>），支持 9 种思考态、64px/20px 双尺寸、深浅模式与 GIF/MP4 导出</p>
+      </div>
+      <div class="top-switches">
+        <div class="segmented" id="themeSwitch">
+          <button type="button" data-theme="dark" class="active">深色模式</button>
+          <button type="button" data-theme="light">浅色模式</button>
+        </div>
+        <div class="segmented" id="paletteSwitch">
+          <button type="button" data-palette="mono" class="active">极简银白</button>
+          <button type="button" data-palette="gold">💡 灯泡暖金</button>
+          <button type="button" data-palette="cyan">车机冰蓝</button>
+          <button type="button" data-palette="violet">主题紫</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero-grid">
+      <div class="stage-card">
+        <div class="stage-label">
+          <span>当前状态</span>
+          <code id="activeStateCode">state="solving"</code>
+        </div>
+
+        <!-- Exact Reference Capsule Component -->
+        <div class="thinking-pill" id="heroPill">
+          <canvas id="heroOrbCanvas" width="128" height="128" style="width: 64px; height: 64px;"></canvas>
+          <span class="thinking-pill-text" id="heroPillText">正在解决……</span>
+        </div>
+
+        <!-- Dual Scale Preview: 64px & 20px (inline-text scale) -->
+        <div class="scale-compare">
+          <div class="scale-item">
+            <canvas id="largeOrbCanvas" width="220" height="220" style="width: 110px; height: 110px;"></canvas>
+            <div>
+              <div style="font-weight: 600; color: var(--text-primary);">放大细节视图</div>
+              <div style="font-size: 11.5px; color: var(--text-muted);">3D 球面节点 + 动态连线脉冲</div>
+            </div>
+          </div>
+          <div class="inline-chip">
+            <canvas id="inlineOrbCanvas" width="40" height="40" style="width: 20px; height: 20px;"></canvas>
+            <span id="inlineText">20px 行内态 · 正在解决……</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div>
+          <div class="section-title">胶囊文案 (Label)</div>
+          <input class="text-input" id="ctrlLabel" type="text" value="正在解决……" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <div class="section-title">动效参数</div>
+          <div class="slider-list">
+            <label class="slider-row">
+              <span class="slider-head"><span>动画速度 (speed)</span><output id="valSpeed">1.00×</output></span>
+              <input type="range" id="ctrlSpeed" min="0.3" max="2.2" step="0.05" value="1.0" />
+            </label>
+            <label class="slider-row">
+              <span class="slider-head"><span>尺寸 (size)</span><output id="valSize">64 px</output></span>
+              <input type="range" id="ctrlSize" min="20" max="96" step="2" value="64" />
+            </label>
+            <label class="slider-row">
+              <span class="slider-head"><span>节点密度 (density)</span><output id="valDensity">1.00×</output></span>
+              <input type="range" id="ctrlDensity" min="0.6" max="1.5" step="0.05" value="1.0" />
+            </label>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnPause">⏸ 暂停</button>
+          <button type="button" class="btn" id="btnExportPng">🖼 透明 PNG</button>
+        </div>
+        <button type="button" class="btn" id="btnExportWebm" style="width: 100%;">🎬 录制 4s 无缝循环视频 (.webm)</button>
+        <p class="note" id="exportNote">
+          同级目录已预导出截图同款胶囊版与纯思考球版 4 秒循环 GIF / MP4，以及 9 态合集图。
+        </p>
+      </aside>
+    </section>
+
+    <section>
+      <div class="gallery-head">
+        <h2>全部 9 种 ThinkingOrb 状态（点击切换主舞台）</h2>
+        <span>均针对 64px 头像尺寸与 20px 行内尺寸分别调校线宽与节点半径</span>
+      </div>
+      <div class="state-grid" id="stateGrid"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (a, b, x) => {
+        const t = clamp((x - a) / (b - a), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+
+      // Deterministic PRNG so node layout is balanced & reproducible
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Generate evenly distributed 3D Fibonacci sphere points with slight organic jitter
+      function makeSpherePoints(count, seed = 42, jitter = 0.14) {
+        const rnd = mulberry32(seed);
+        const pts = [];
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        for (let i = 0; i < count; i++) {
+          const y = 1 - (i / (count - 1)) * 2;
+          const r = Math.sqrt(Math.max(0, 1 - y * y));
+          const theta = golden * i;
+          // Crisp hollow 3D spherical shell (matches airy open center of the reference screenshot!)
+          const radScale = 0.93 + 0.07 * rnd();
+          const jx = (rnd() - 0.5) * jitter;
+          const jy = (rnd() - 0.5) * jitter;
+          const jz = (rnd() - 0.5) * jitter;
+          const x = Math.cos(theta) * r + jx;
+          const yy = y + jy;
+          const z = Math.sin(theta) * r + jz;
+          const len = Math.hypot(x, yy, z) || 1;
+          pts.push({
+            bx: (x / len) * radScale,
+            by: (yy / len) * radScale,
+            bz: (z / len) * radScale,
+            sizeW: 0.45 + 0.92 * Math.pow(rnd(), 1.6), // Fine starry specks + crisp anchor nodes
+            phase: rnd() * Math.PI * 2,
+            speed: 0.6 + rnd() * 0.9,
+          });
+        }
+        return pts;
+      }
+
+      function rot3D(x, y, z, rx, ry, rz = 0) {
+        // Rotate Y
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const x1 = x * cy + z * sy;
+        const z1 = -x * sy + z * cy;
+        // Rotate X
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const y2 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+        // Rotate Z
+        if (rz === 0) return { x: x1, y: y2, z: z2 };
+        const cz = Math.cos(rz), sz = Math.sin(rz);
+        return { x: x1 * cz - y2 * sz, y: x1 * sz + y2 * cz, z: z2 };
+      }
+
+      // Color palettes (Dark & Light)
+      function getPalette(dark, paletteKey) {
+        if (paletteKey === 'gold') {
+          // Sampled directly from the user's 3D Idea Bulb (灵感灯泡特写.png):
+          // luminous heart-filament cream-white -> blown amber glass gold -> warm honey halo!
+          return dark
+            ? { node: [255, 224, 130], edge: [242, 182, 68], pulse: [255, 250, 222], glow: [255, 192, 64] }
+            : { node: [212, 136, 18],  edge: [228, 158, 34], pulse: [176, 102, 8],   glow: [245, 182, 54] };
+        }
+        if (paletteKey === 'cyan') {
+          return dark
+            ? { node: [188, 236, 255], edge: [118, 206, 255], pulse: [255, 255, 255], glow: [90, 198, 255] }
+            : { node: [22, 118, 178],  edge: [46, 146, 206],  pulse: [10, 92, 160],   glow: [60, 168, 235] };
+        }
+        if (paletteKey === 'violet') {
+          return dark
+            ? { node: [216, 196, 255], edge: [148, 112, 255], pulse: [255, 255, 255], glow: [130, 77, 252] }
+            : { node: [110, 62, 224],  edge: [130, 77, 252],  pulse: [84, 38, 198],   glow: [146, 102, 255] };
+        }
+        // Default: Exact minimalist silver-white on charcoal dark (matching uploaded screenshot!)
+        return dark
+          ? { node: [242, 244, 248], edge: [188, 192, 202], pulse: [255, 255, 255], glow: [220, 226, 238] }
+          : { node: [32, 35, 42],    edge: [72, 76, 86],    pulse: [14, 16, 20],    glow: [48, 52, 62] };
+      }
+
+      const STATES = [
+        { id: 'solving',    label: '正在解决……',   desc: '3D 球面星座连线与脉冲求解（截图同款）' },
+        { id: 'searching',  label: '正在检索……',   desc: '球体扫描光带掠过并点亮周边节点' },
+        { id: 'working',    label: '正在处理……',   desc: '多层交错 3D 轨道粒子有序运转' },
+        { id: 'listening',  label: '正在聆听……',   desc: '随声波律动轻柔起伏的球面波纹' },
+        { id: 'connecting', label: '正在连接……',   desc: '左右节点簇向中心发射突触连线' },
+        { id: 'weaving',    label: '正在编织……',   desc: '双螺旋丝线与节点交织绕球旋转' },
+        { id: 'composing',  label: '正在生成……',   desc: '自下而上逐层点亮并结晶成球' },
+        { id: 'breathing',  label: '呼吸待命……',   desc: '极简克制的缓慢球体呼吸微光' },
+        { id: 'shaping',    label: '正在塑形……',   desc: '球体、八面体与星环间平滑变形' },
+      ];
+
+      // Pre-build cached point clouds per density bucket
+      const baseSphere44 = makeSpherePoints(44, 2026, 0.16);
+      const baseSphere24 = makeSpherePoints(24, 909, 0.12); // cleaner cloud for 20px inline scale!
+
+      // =========================================================================
+      // Master ThinkingOrb 2D Canvas 3D Renderer (tuned separately for 64px & 20px!)
+      // =========================================================================
+      function renderThinkingOrb(ctx, cssSize, dpr, time, opts) {
+        const state = opts.state || 'solving';
+        const dark = opts.dark !== false;
+        const pal = getPalette(dark, opts.palette || 'mono');
+        const isSmall = cssSize <= 28;
+        const density = opts.density || 1.0;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        if (!opts.keepBg) {
+          ctx.clearRect(0, 0, cssSize, cssSize);
+        }
+
+        const cx = cssSize * 0.5;
+        const cy = cssSize * 0.5;
+        const R = cssSize * (isSmall ? 0.39 : 0.37);
+        const persp = 3.2; // crisp architectural 3D perspective
+        const unitScale = isSmall ? 1.0 : (cssSize / 64);
+
+        // Choose point set tuned for avatar scale (64px) vs inline scale (20px)
+        let rawPts = isSmall ? baseSphere24 : baseSphere44;
+        if (!isSmall && Math.abs(density - 1.0) > 0.04) {
+          const targetN = clamp(Math.round(44 * density), 24, 68);
+          rawPts = makeSpherePoints(targetN, 2026, 0.16);
+        }
+
+        // Compute transformed 3D nodes according to state choreography
+        // Note: all speeds are chosen as harmonics of 2π / 4.0s so 4.0s exports loop seamlessly!
+        const loopW = (Math.PI * 2) / 4.0; // 1 full cycle every 4.0s
+        const ph = time * loopW;
+
+        const nodes = [];
+        let edgeDistThreshold = isSmall ? 0.88 : 0.66;
+        let edgeBaseAlpha = isSmall ? 0.34 : 0.30;
+        let drawWireMode = 'proximity'; // 'proximity' | 'rings' | 'helix' | 'bridge'
+        let sweepPlaneX = null;
+
+        for (let i = 0; i < rawPts.length; i++) {
+          const p = rawPts[i];
+          let x = p.bx, y = p.by, z = p.bz;
+          let glow = 0.0;
+          let sizeMul = 1.0;
+
+          if (state === 'solving') {
+            // Exact screenshot aesthetic: crisp hollow 3D constellation sphere rotating smoothly
+            // with subtle organic drift and occasional bright "solving" node pulses!
+            const drift = 0.055 * Math.sin(ph * 2 + p.phase);
+            x *= 1 + drift; y *= 1 + drift; z *= 1 + drift;
+            const r = rot3D(x, y, z, 0.28 * Math.sin(ph) + 0.18, ph, 0.12 * Math.cos(ph));
+            x = r.x; y = r.y; z = r.z;
+            // Traveling neural highlight wave across sphere
+            const wave = Math.sin(ph * 3 - x * 2.8 + y * 1.6);
+            glow = smoothstep(0.62, 1.0, wave) * 0.85;
+            sizeMul = 1.0 + glow * 0.32;
+            edgeDistThreshold = isSmall ? 0.90 : 0.68;
+            edgeBaseAlpha = isSmall ? 0.38 : 0.34;
+          }
+          else if (state === 'searching') {
+            // 3D sphere swept by a soft vertical scanning meridian plane
+            const r = rot3D(x, y, z, 0.22, ph * 1.0, 0);
+            x = r.x; y = r.y; z = r.z;
+            sweepPlaneX = Math.sin(ph * 2) * 0.95;
+            const dSweep = Math.abs(x - sweepPlaneX);
+            glow = Math.exp(-(dSweep * dSweep) / 0.06);
+            sizeMul = 0.9 + glow * 0.65;
+            edgeDistThreshold = isSmall ? 0.86 : 0.62;
+            edgeBaseAlpha = 0.16 + glow * 0.35;
+          }
+          else if (state === 'working') {
+            // 3 crisp intersecting 3D orbital rings of particles
+            const ringIdx = i % 3;
+            const idxInRing = Math.floor(i / 3);
+            const totalInRing = Math.ceil(rawPts.length / 3);
+            const a = (idxInRing / totalInRing) * Math.PI * 2 + ph * (ringIdx === 1 ? -2 : 2) + ringIdx * 0.7;
+            const rr = 0.92;
+            let lx = Math.cos(a) * rr, ly = 0, lz = Math.sin(a) * rr;
+            const tilts = [[0.55, 0.2, 0.45], [-0.62, 0.4, -0.52], [0.18, -0.65, 1.05]][ringIdx];
+            const r = rot3D(lx, ly, lz, tilts[0] + 0.15 * Math.sin(ph), tilts[1] + ph, tilts[2]);
+            x = r.x; y = r.y; z = r.z;
+            glow = 0.3 + 0.5 * smoothstep(0.4, 1.0, Math.sin(a * 2 - ph * 2));
+            drawWireMode = 'rings';
+          }
+          else if (state === 'listening') {
+            // Audio-responsive concentric wave ripples breathing across sphere latitude
+            const lat = Math.asin(clamp(y, -1, 1));
+            const ripple = 0.14 * Math.sin(lat * 4.5 - ph * 4) + 0.08 * Math.sin(ph * 2 + p.phase);
+            const sc = 0.86 + ripple;
+            const r = rot3D(x * sc, y * sc, z * sc, 0.25 * Math.sin(ph), ph, 0);
+            x = r.x; y = r.y; z = r.z;
+            glow = smoothstep(0.05, 0.22, ripple) * 0.85;
+            sizeMul = 0.92 + glow * 0.42;
+            edgeDistThreshold = isSmall ? 0.85 : 0.60;
+            edgeBaseAlpha = 0.22 + glow * 0.24;
+          }
+          else if (state === 'connecting') {
+            // Two polarized hemispheres sending glowing synaptic bridges across the middle
+            const side = x < 0 ? -1 : 1;
+            const pull = 0.22 * Math.sin(ph * 2);
+            let lx = x * 0.62 + side * (0.36 - pull * 0.5);
+            let ly = y * 0.78;
+            let lz = z * 0.78;
+            const r = rot3D(lx, ly, lz, 0.18, ph, 0.12 * Math.sin(ph));
+            x = r.x; y = r.y; z = r.z;
+            glow = smoothstep(0.3, 0.95, 0.5 + 0.5 * Math.sin(ph * 2 + side * 1.4)) * 0.7;
+            edgeDistThreshold = isSmall ? 0.95 : 0.74;
+            edgeBaseAlpha = 0.30;
+          }
+          else if (state === 'weaving') {
+            // Double-helix / Lissajous ribbons weaving around the 3D sphere
+            const strand = i % 2;
+            const u = (Math.floor(i / 2) / Math.ceil(rawPts.length / 2)) * Math.PI * 2;
+            const a = u * 2 + ph * 2 + strand * Math.PI;
+            const lat = Math.sin(u + ph) * 0.85;
+            const ringR = Math.sqrt(Math.max(0.08, 1 - lat * lat)) * 0.94;
+            const r = rot3D(Math.cos(a) * ringR, lat * 0.94, Math.sin(a) * ringR, 0.35, ph, 0.2);
+            x = r.x; y = r.y; z = r.z;
+            glow = 0.25 + 0.6 * smoothstep(0.4, 1.0, Math.sin(u * 2 - ph * 2));
+            drawWireMode = 'helix';
+          }
+          else if (state === 'composing') {
+            // Cascading vertical wave illuminating nodes from bottom to top
+            const r = rot3D(x, y, z, 0.15, ph, 0);
+            const scanY = 1.15 - ((time * 0.5) % 1.0) * 2.30; // moves bottom (+1) -> top (-1)
+            const distY = Math.abs(r.y - scanY);
+            glow = Math.exp(-(distY * distY) / 0.14);
+            const pop = 1 + 0.12 * glow;
+            x = r.x * pop; y = r.y * pop; z = r.z * pop;
+            sizeMul = 0.85 + glow * 0.65;
+            edgeDistThreshold = isSmall ? 0.88 : 0.66;
+            edgeBaseAlpha = 0.20 + glow * 0.34;
+          }
+          else if (state === 'breathing') {
+            // Calm, meditative slow breathing hollow sphere
+            const b = 0.5 + 0.5 * Math.sin(ph);
+            const sc = 0.84 + 0.15 * b;
+            const r = rot3D(x * sc, y * sc, z * sc, 0.16, ph * 0.5, 0);
+            x = r.x; y = r.y; z = r.z;
+            glow = 0.15 + 0.45 * b;
+            edgeDistThreshold = isSmall ? 0.82 : 0.58;
+            edgeBaseAlpha = 0.16 + 0.18 * b;
+          }
+          else if (state === 'shaping') {
+            // Morph smoothly: Sphere -> Octahedron -> Torus -> Sphere over 4.0s
+            const m = ((time / 4.0) % 1.0) * 3.0;
+            // Octahedron projection (L1 norm)
+            const l1 = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1;
+            const ox = (x / l1) * 1.12, oy = (y / l1) * 1.12, oz = (z / l1) * 1.12;
+            // Torus projection
+            const ang1 = Math.atan2(z, x);
+            const ang2 = Math.asin(clamp(y, -1, 1)) * 2;
+            const tx = (0.68 + 0.28 * Math.cos(ang2)) * Math.cos(ang1);
+            const ty = 0.28 * Math.sin(ang2);
+            const tz = (0.68 + 0.28 * Math.cos(ang2)) * Math.sin(ang1);
+
+            let mx = x, my = y, mz = z;
+            if (m < 1.0) {
+              const u = smoothstep(0.12, 0.88, m);
+              mx = lerp(x, ox, u); my = lerp(y, oy, u); mz = lerp(z, oz, u);
+            } else if (m < 2.0) {
+              const u = smoothstep(0.12, 0.88, m - 1.0);
+              mx = lerp(ox, tx, u); my = lerp(oy, ty, u); mz = lerp(oz, tz, u);
+            } else {
+              const u = smoothstep(0.12, 0.88, m - 2.0);
+              mx = lerp(tx, x, u); my = lerp(ty, y, u); mz = lerp(tz, z, u);
+            }
+            const r = rot3D(mx, my, mz, 0.42 + 0.25 * Math.sin(ph), ph, 0.18 * Math.cos(ph));
+            x = r.x; y = r.y; z = r.z;
+            glow = 0.22 + 0.35 * Math.sin(ph * 3 + p.phase);
+            edgeDistThreshold = isSmall ? 0.90 : 0.68;
+            edgeBaseAlpha = 0.30;
+          }
+
+          const scale = persp / (persp - z);
+          const sx = cx + x * R * scale;
+          const sy = cy + y * R * scale;
+          const depth01 = clamp((z + 1.05) / 2.1, 0, 1); // 0 back .. 1 front
+
+          nodes.push({
+            i, x, y, z, sx, sy, depth01, glow,
+            r: (isSmall ? 1.05 : 1.52) * p.sizeW * (0.52 + 0.58 * depth01) * sizeMul * unitScale,
+          });
+        }
+
+        // Draw razor-crisp delicate 3D constellation edges (NO muddy background glow disc!)
+        ctx.lineCap = 'round';
+        const baseLW = isSmall ? 0.58 : Math.max(0.50, 0.56 * unitScale);
+
+        if (drawWireMode === 'rings') {
+          for (let ring = 0; ring < 3; ring++) {
+            const ringNodes = nodes.filter((n) => n.i % 3 === ring);
+            for (let k = 0; k < ringNodes.length; k++) {
+              const a = ringNodes[k];
+              const b = ringNodes[(k + 1) % ringNodes.length];
+              const avgD = 0.5 * (a.depth01 + b.depth01);
+              const al = (0.12 + 0.42 * avgD) * (0.7 + 0.3 * Math.max(a.glow, b.glow));
+              ctx.strokeStyle = `rgba(${pal.edge[0]},${pal.edge[1]},${pal.edge[2]},${al.toFixed(3)})`;
+              ctx.lineWidth = baseLW * (0.7 + 0.5 * avgD);
+              ctx.beginPath();
+              ctx.moveTo(a.sx, a.sy);
+              ctx.lineTo(b.sx, b.sy);
+              ctx.stroke();
+            }
+          }
+        } else if (drawWireMode === 'helix') {
+          for (let s = 0; s < 2; s++) {
+            const strandNodes = nodes.filter((n) => n.i % 2 === s);
+            for (let k = 0; k < strandNodes.length; k++) {
+              const a = strandNodes[k];
+              const b = strandNodes[(k + 1) % strandNodes.length];
+              const avgD = 0.5 * (a.depth01 + b.depth01);
+              ctx.strokeStyle = `rgba(${pal.edge[0]},${pal.edge[1]},${pal.edge[2]},${(0.14 + 0.44 * avgD).toFixed(3)})`;
+              ctx.lineWidth = baseLW * (0.7 + 0.5 * avgD);
+              ctx.beginPath();
+              ctx.moveTo(a.sx, a.sy);
+              ctx.lineTo(b.sx, b.sy);
+              ctx.stroke();
+            }
+          }
+        } else {
+          // Proximity 3D constellation mesh (signature of `solving`, `searching`, `connecting`, etc.!)
+          for (let i = 0; i < nodes.length; i++) {
+            const a = nodes[i];
+            for (let j = i + 1; j < nodes.length; j++) {
+              const b = nodes[j];
+              const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+              if (d < edgeDistThreshold) {
+                const prox = 1 - d / edgeDistThreshold;
+                const avgD = 0.5 * (a.depth01 + b.depth01);
+                const pulseBoost = 0.5 * (a.glow + b.glow);
+                const alpha = prox * (0.22 + 0.78 * avgD) * (edgeBaseAlpha + 0.32 * pulseBoost);
+                if (alpha < 0.025) continue;
+                ctx.strokeStyle = `rgba(${pal.edge[0]},${pal.edge[1]},${pal.edge[2]},${clamp(alpha, 0, 0.78).toFixed(3)})`;
+                ctx.lineWidth = baseLW * (0.65 + 0.55 * avgD);
+                ctx.beginPath();
+                ctx.moveTo(a.sx, a.sy);
+                ctx.lineTo(b.sx, b.sy);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+
+        // Depth-sort nodes back-to-front so bright front nodes crisply overlap dim back nodes
+        nodes.sort((a, b) => a.z - b.z);
+
+        for (const n of nodes) {
+          const alpha = clamp(0.18 + 0.82 * Math.pow(n.depth01, 0.85) + 0.25 * n.glow, 0, 1);
+
+          // Subtle warm incandescent aura on glowing nodes (gives that authentic bulb-light warmth in 'gold' palette!)
+          const isGold = (opts.palette || 'gold') === 'gold';
+          if (!isSmall && ((isGold && n.depth01 > 0.55) || (n.glow > 0.45 && n.depth01 > 0.65))) {
+            const hr = n.r * (isGold ? (2.3 + 1.1 * n.glow) : 2.1);
+            const g = ctx.createRadialGradient(n.sx, n.sy, 0, n.sx, n.sy, hr);
+            const hAlpha = isGold ? (0.34 * alpha * (0.45 + 0.75 * n.glow)) : (0.26 * alpha * n.glow);
+            g.addColorStop(0, `rgba(${pal.pulse[0]},${pal.pulse[1]},${pal.pulse[2]},${clamp(hAlpha, 0, 0.75).toFixed(3)})`);
+            g.addColorStop(0.5, `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},${clamp(hAlpha * 0.45, 0, 0.45).toFixed(3)})`);
+            g.addColorStop(1, `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(n.sx, n.sy, hr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Crisp core node dot
+          const nr = lerp(pal.node[0], pal.pulse[0], n.glow);
+          const ng = lerp(pal.node[1], pal.pulse[1], n.glow);
+          const nb = lerp(pal.node[2], pal.pulse[2], n.glow);
+          ctx.fillStyle = `rgba(${Math.round(nr)},${Math.round(ng)},${Math.round(nb)},${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(n.sx, n.sy, Math.max(0.55, n.r), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // UI State, 9-State Gallery Cards & Deterministic Export Hooks
+      // =========================================================================
+      const config = {
+        state: 'solving',
+        dark: true,
+        palette: 'mono',
+        speed: 1.0,
+        size: 64,
+        density: 1.0,
+        paused: false,
+        label: '正在解决……',
+      };
+
+      const heroOrbCanvas = document.getElementById('heroOrbCanvas');
+      const largeOrbCanvas = document.getElementById('largeOrbCanvas');
+      const inlineOrbCanvas = document.getElementById('inlineOrbCanvas');
+      const heroPillText = document.getElementById('heroPillText');
+      const inlineText = document.getElementById('inlineText');
+      const activeStateCode = document.getElementById('activeStateCode');
+      const ctrlLabel = document.getElementById('ctrlLabel');
+      const stateGrid = document.getElementById('stateGrid');
+      const exportNote = document.getElementById('exportNote');
+
+      // Build 9 interactive gallery cards
+      const galleryCanvases = [];
+      for (const st of STATES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'orb-card' + (st.id === config.state ? ' active' : '');
+        btn.dataset.state = st.id;
+        btn.innerHTML = `
+          <canvas width="112" height="112" style="width: 56px; height: 56px; flex-shrink: 0;"></canvas>
+          <div class="orb-card-info">
+            <strong>${st.label}</strong>
+            <code>${st.id}</code>
+            <p>${st.desc}</p>
+          </div>
+        `;
+        btn.addEventListener('click', () => selectState(st.id));
+        stateGrid.appendChild(btn);
+        galleryCanvases.push({ id: st.id, canvas: btn.querySelector('canvas') });
+      }
+
+      function selectState(id) {
+        config.state = id;
+        const found = STATES.find((s) => s.id === id);
+        if (found) {
+          config.label = found.label;
+          ctrlLabel.value = found.label;
+          heroPillText.textContent = found.label;
+          inlineText.textContent = `20px 行内态 · ${found.label}`;
+        }
+        activeStateCode.textContent = `state="${id}"`;
+        document.querySelectorAll('.orb-card').forEach((el) => {
+          el.classList.toggle('active', el.dataset.state === id);
+        });
+      }
+
+      function syncHeroSize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const s = config.size;
+        heroOrbCanvas.style.width = s + 'px';
+        heroOrbCanvas.style.height = s + 'px';
+        heroOrbCanvas.width = Math.round(s * dpr);
+        heroOrbCanvas.height = Math.round(s * dpr);
+
+        largeOrbCanvas.width = Math.round(110 * dpr);
+        largeOrbCanvas.height = Math.round(110 * dpr);
+        inlineOrbCanvas.width = Math.round(20 * dpr);
+        inlineOrbCanvas.height = Math.round(20 * dpr);
+        for (const item of galleryCanvases) {
+          item.canvas.width = Math.round(56 * dpr);
+          item.canvas.height = Math.round(56 * dpr);
+        }
+      }
+
+      document.querySelectorAll('#themeSwitch button').forEach((b) => {
+        b.addEventListener('click', () => {
+          config.dark = b.dataset.theme === 'dark';
+          document.body.setAttribute('data-theme', config.dark ? 'dark' : 'light');
+          document.querySelectorAll('#themeSwitch button').forEach((x) => x.classList.toggle('active', x === b));
+        });
+      });
+
+      const heroPill = document.getElementById('heroPill');
+      document.querySelectorAll('#paletteSwitch button').forEach((b) => {
+        b.addEventListener('click', () => {
+          config.palette = b.dataset.palette;
+          heroPill.classList.toggle('gold-glow', config.palette === 'gold');
+          document.querySelectorAll('#paletteSwitch button').forEach((x) => x.classList.toggle('active', x === b));
+        });
+      });
+
+      ctrlLabel.addEventListener('input', () => {
+        config.label = ctrlLabel.value || '正在解决……';
+        heroPillText.textContent = config.label;
+        inlineText.textContent = `20px 行内态 · ${config.label}`;
+      });
+
+      document.getElementById('ctrlSpeed').addEventListener('input', (e) => {
+        config.speed = parseFloat(e.target.value);
+        document.getElementById('valSpeed').textContent = config.speed.toFixed(2) + '×';
+      });
+      document.getElementById('ctrlSize').addEventListener('input', (e) => {
+        config.size = parseInt(e.target.value, 10);
+        document.getElementById('valSize').textContent = config.size + ' px';
+        syncHeroSize();
+      });
+      document.getElementById('ctrlDensity').addEventListener('input', (e) => {
+        config.density = parseFloat(e.target.value);
+        document.getElementById('valDensity').textContent = config.density.toFixed(2) + '×';
+      });
+      document.getElementById('btnPause').addEventListener('click', (e) => {
+        config.paused = !config.paused;
+        document.body.classList.toggle('paused', config.paused);
+        e.currentTarget.textContent = config.paused ? '▶ 继续' : '⏸ 暂停';
+      });
+
+      // Helper to draw the complete dark/light reference capsule pill onto an offscreen canvas (for PNG/WebM/GIF!)
+      function renderPillComposite(canvas, time, opts) {
+        const W = canvas.width;
+        const H = canvas.height;
+        const ctx = canvas.getContext('2d');
+        const dark = opts.dark !== false;
+        ctx.clearRect(0, 0, W, H);
+
+        if (!opts.transparent) {
+          ctx.fillStyle = dark ? '#141517' : '#f4f5f7';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        if (opts.mode === 'pill') {
+          const pillW = W * 0.72;
+          const pillH = H * 0.44;
+          const px = (W - pillW) * 0.5;
+          const py = (H - pillH) * 0.5;
+          const rad = pillH * 0.5;
+
+          ctx.save();
+          // Delicate warm golden rim & ambient halo when using Bulb Gold palette!
+          const isGold = (opts.palette || 'gold') === 'gold';
+          const breath = 0.5 + 0.5 * Math.sin((time / 4.0) * Math.PI * 4);
+          ctx.fillStyle = dark ? '#1d1e21' : '#ffffff';
+          ctx.strokeStyle = isGold
+            ? (dark ? `rgba(255, 206, 92, ${(0.14 + 0.14 * breath).toFixed(3)})` : `rgba(232, 166, 38, ${(0.22 + 0.14 * breath).toFixed(3)})`)
+            : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(20,24,34,0.10)');
+          ctx.lineWidth = Math.max(1.5, W * 0.0022);
+          ctx.beginPath();
+          ctx.roundRect(px, py, pillW, pillH, rad);
+          ctx.fill();
+          ctx.stroke();
+
+          // Render orb on left inside pill (with subtle warm radial bulb-light reflection on dark pill!)
+          const orbCss = pillH * 0.72;
+          const ox = px + pillH * 0.16;
+          const oy = py + (pillH - orbCss) * 0.5;
+          if (isGold) {
+            const gx = ox + orbCss * 0.5, gy = oy + orbCss * 0.5;
+            const gr = ctx.createRadialGradient(gx, gy, orbCss * 0.08, gx, gy, orbCss * 0.78);
+            gr.addColorStop(0, `rgba(255, 204, 82, ${(dark ? 0.14 + 0.09 * breath : 0.12 + 0.08 * breath).toFixed(3)})`);
+            gr.addColorStop(1, 'rgba(255, 190, 56, 0)');
+            ctx.fillStyle = gr;
+            ctx.beginPath();
+            ctx.arc(gx, gy, orbCss * 0.78, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const orbTmp = document.createElement('canvas');
+          orbTmp.width = Math.round(orbCss);
+          orbTmp.height = Math.round(orbCss);
+          renderThinkingOrb(orbTmp.getContext('2d'), orbCss, 1, time, opts);
+          ctx.drawImage(orbTmp, ox, oy);
+
+          // Render label text with gentle shimmer matching uploaded screenshot!
+          const label = opts.label || '正在解决……';
+          const fontSize = Math.round(pillH * 0.30);
+          ctx.font = `400 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif`;
+          ctx.textBaseline = 'middle';
+          const tx = ox + orbCss + pillH * 0.24;
+          const ty = py + pillH * 0.51;
+          const shim = ((time / 4.0) % 1.0) * 2.2 - 0.6;
+          const grad = ctx.createLinearGradient(tx + pillW * (shim - 0.4), ty, tx + pillW * (shim + 0.4), ty);
+          if (dark) {
+            grad.addColorStop(0, isGold ? '#9c927d' : '#858890');
+            grad.addColorStop(0.5, isGold ? '#ffe8b0' : '#d6d8df');
+            grad.addColorStop(1, isGold ? '#9c927d' : '#858890');
+          } else {
+            grad.addColorStop(0, isGold ? '#8d7648' : '#6e737f');
+            grad.addColorStop(0.5, isGold ? '#b87610' : '#1b1d24');
+            grad.addColorStop(1, isGold ? '#8d7648' : '#6e737f');
+          }
+          ctx.fillStyle = grad;
+          ctx.fillText(label, tx, ty);
+          ctx.restore();
+        } else {
+          // Pure Orb centered on preserved opaque background
+          renderThinkingOrb(ctx, Math.min(W, H), 1, time, { ...opts, keepBg: !opts.transparent });
+        }
+      }
+
+      document.getElementById('btnExportPng').addEventListener('click', () => {
+        const off = document.createElement('canvas');
+        off.width = 512; off.height = 512;
+        renderThinkingOrb(off.getContext('2d'), 512, 1, simTime, config);
+        const a = document.createElement('a');
+        a.download = `thinking-orb-${config.state}.png`;
+        a.href = off.toDataURL('image/png');
+        a.click();
+        exportNote.textContent = `已导出 512×512 透明背景 PNG（${config.state}）。`;
+      });
+
+      document.getElementById('btnExportWebm').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        if (typeof MediaRecorder === 'undefined') {
+          exportNote.textContent = '当前浏览器不支持直接录制，请直接使用同级目录预导出的 GIF / MP4。';
+          return;
+        }
+        btn.disabled = true;
+        exportNote.textContent = '正在录制 4 秒无缝循环视频…';
+        const recC = document.createElement('canvas');
+        recC.width = 640; recC.height = 280;
+        const stream = recC.captureStream(30);
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4000000 });
+        const chunks = [];
+        rec.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          const url = URL.createObjectURL(new Blob(chunks, { type: mime }));
+          const a = document.createElement('a');
+          a.href = url; a.download = `thinking-orb-${config.state}-pill-4s.webm`; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          btn.disabled = false;
+          exportNote.textContent = '已完成 4 秒胶囊视频下载 (.webm)。';
+        };
+        rec.start();
+        const total = 120; let f = 0;
+        const timer = setInterval(() => {
+          renderPillComposite(recC, (f / total) * 4.0, { ...config, mode: 'pill' });
+          if (++f >= total) { clearInterval(timer); rec.stop(); }
+        }, 1000 / 30);
+      });
+
+      // Deterministic frame capture hook for headless export script
+      const captureCanvas = document.getElementById('captureCanvas');
+      window.__ORB_RENDER_AT = function (tSeconds, customOpts = {}) {
+        const merged = { ...config, ...customOpts };
+        const W = customOpts.width || 640;
+        const H = customOpts.height || 280;
+        captureCanvas.width = W;
+        captureCanvas.height = H;
+        captureCanvas.style.width = W + 'px';
+        captureCanvas.style.height = H + 'px';
+        renderPillComposite(captureCanvas, tSeconds, merged);
+        return captureCanvas.toDataURL('image/png');
+      };
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('capture') === '1') {
+        document.body.classList.add('capture-mode');
+        window.__ORB_CAPTURE_READY = true;
+        return;
+      }
+
+      // Main 60fps animation loop
+      syncHeroSize();
+      window.addEventListener('resize', syncHeroSize);
+
+      let simTime = 0;
+      let lastTs = 0;
+      function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (!config.paused) simTime += dt * config.speed;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        renderThinkingOrb(heroOrbCanvas.getContext('2d'), config.size, dpr, simTime, config);
+        renderThinkingOrb(largeOrbCanvas.getContext('2d'), 110, dpr, simTime, config);
+        renderThinkingOrb(inlineOrbCanvas.getContext('2d'), 20, dpr, simTime, config);
+
+        for (const item of galleryCanvases) {
+          renderThinkingOrb(item.canvas.getContext('2d'), 56, dpr, simTime, {
+            ...config,
+            state: item.id,
+          });
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
